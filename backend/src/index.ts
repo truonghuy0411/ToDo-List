@@ -1,12 +1,13 @@
+import "dotenv/config";
 import express, { Request, Response } from "express";
 import cors from "cors";
-import dotenv from "dotenv";
+
 import pool from "./database";
 import authRouter from "./routes/auth";
 
 
 
-dotenv.config();
+
 
 const app = express();
 const PORT = process.env.PORT || 3000;

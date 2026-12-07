@@ -1,0 +1,101 @@
+import { Router, Request, Response } from "express";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import pool from "../database";
+
+const router = Router();
+
+router.post("/register", async (req: Request, res: Response) => {
+    try {
+        const { username, email, password } = req.body;
+
+        if (!username || !email || !password) {
+            res.status(400).json({ error: "Username, email, and password are required" });
+            return;
+        }
+
+        const existingUser = await pool.query(
+            "SELECT id FROM users WHERE email = $1",
+            [email]
+        );
+        if (existingUser.rows.length > 0) {
+            res.status(409).json({ error: "Email is already in use" });
+            return;
+        }
+
+        const passwordHash = await bcrypt.hash(password, 10);
+
+        const result = await pool.query(
+            `INSERT INTO users (username, email, password_hash)
+       VALUES ($1, $2, $3)
+       RETURNING id, username, email, created_at`,
+            [username, email, passwordHash]
+        );
+
+        res.status(201).json({
+            message: "User registered successfully",
+            user: result.rows[0],
+        });
+    } catch (error) {
+        console.error("Register error:", error);
+        res.status(500).json({ error: "Internal server error during registration" });
+    }
+});
+
+router.post("/login", async (req: Request, res: Response) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email) {
+            res.status(400).json({ error: "Email is required" });
+            return;
+        }
+        else if (!password) {
+            res.status(400).json({ error: "Password is required" });
+            return;
+        }
+
+        const result = await pool.query(
+            "SELECT id, username, email, password_hash FROM users WHERE email = $1",
+            [email]
+        );
+        const user = result.rows[0];
+
+        if (!user) {
+            res.status(401).json({ error: "Invalid email or password" });
+            return;
+        }
+
+        const isMatch = await bcrypt.compare(password, user.password_hash);
+        if (!isMatch) {
+            res.status(401).json({ error: "Invalid email or password" });
+            return;
+        }
+
+        const jwtSecret = process.env.JWT_SECRET;
+        if (!jwtSecret) {
+            throw new Error("JWT_SECRET is not defined in .env");
+        }
+
+        const token = jwt.sign(
+            { userId: user.id, email: user.email },
+            jwtSecret,
+            { expiresIn: "14d" }
+        );
+
+        res.json({
+            message: "Login successful",
+            token,
+            user: {
+                id: user.id,
+                username: user.username,
+                email: user.email,
+            },
+        });
+    } catch (error) {
+        console.error("Login error:", error);
+        res.status(500).json({ error: "Internal server error during login" });
+    }
+});
+
+export default router;

@@ -14,9 +14,12 @@ router.post("/register", async (req: Request, res: Response) => {
             return;
         }
 
+        const normalizedEmail = String(email).trim().toLowerCase();
+        const trimmedUsername = String(username).trim();
+
         const existingUser = await pool.query(
             "SELECT id FROM users WHERE email = $1",
-            [email]
+            [normalizedEmail]
         );
         if (existingUser.rows.length > 0) {
             res.status(409).json({ error: "Email is already in use" });
@@ -29,7 +32,7 @@ router.post("/register", async (req: Request, res: Response) => {
             `INSERT INTO users (username, email, password_hash)
        VALUES ($1, $2, $3)
        RETURNING id, username, email, created_at`,
-            [username, email, passwordHash]
+            [trimmedUsername, normalizedEmail, passwordHash]
         );
 
         res.status(201).json({
@@ -55,9 +58,11 @@ router.post("/login", async (req: Request, res: Response) => {
             return;
         }
 
+        const normalizedEmail = String(email).trim().toLowerCase();
+
         const result = await pool.query(
             "SELECT id, username, email, password_hash FROM users WHERE email = $1",
-            [email]
+            [normalizedEmail]
         );
         const user = result.rows[0];
 

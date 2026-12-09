@@ -46,5 +46,46 @@ router.post("/", async (req: AuthRequest, res: Response) => {
         res.status(500).json({ error: "Internal server error while creating task" });
     }
 });
+router.get("/", async (req: AuthRequest, res: Response) => {
+    try {
+        const result = await pool.query(
+            `SELECT * FROM tasks
+       WHERE creator_id = $1
+       ORDER BY created_at DESC`,
+            [req.user?.userID]
+        );
+
+        res.json({ tasks: result.rows });
+    } catch (error) {
+        console.error("Get tasks error:", error);
+        res.status(500).json({ error: "Internal server error while fetching tasks" });
+    }
+});
+
+router.get("/:id", async (req: AuthRequest, res: Response) => {
+    try {
+        const taskId = Number(req.params.id);
+        if (!Number.isInteger(taskId) || taskId <= 0) {
+            res.status(400).json({ error: "Invalid task ID" });
+            return;
+        }
+
+        const result = await pool.query(
+            `SELECT * FROM tasks
+       WHERE id = $1 AND creator_id = $2`,
+            [taskId, req.user?.userID]
+        );
+
+        if (result.rows.length === 0) {
+            res.status(404).json({ error: "Task not found" });
+            return;
+        }
+
+        res.json({ task: result.rows[0] });
+    } catch (error) {
+        console.error("Get task detail error:", error);
+        res.status(500).json({ error: "Internal server error while fetching task" });
+    }
+});
 
 export default router;

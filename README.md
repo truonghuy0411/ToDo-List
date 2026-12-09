@@ -1,4 +1,4 @@
-# Taskflow
+# GoldieDo
 
 A minimal, full-stack task management application built with **React**, **TypeScript**, **Node.js**, and **PostgreSQL**.
 

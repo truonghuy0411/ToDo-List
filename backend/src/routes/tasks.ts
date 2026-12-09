@@ -7,6 +7,7 @@ const router = Router();
 router.use(authenToken);
 
 const VALID_PRIORITIES = ["low", "medium", "high"];
+const VALID_STATUSES = ["todo", "in_progress", "done"];
 
 router.post("/", async (req: AuthRequest, res: Response) => {
     try {
@@ -87,5 +88,124 @@ router.get("/:id", async (req: AuthRequest, res: Response) => {
         res.status(500).json({ error: "Internal server error while fetching task" });
     }
 });
+router.patch("/:id", async (req: AuthRequest, res: Response) => {
+    try {
+        const taskId = Number(req.params.id);
+        if (!Number.isInteger(taskId) || taskId <= 0) {
+            res.status(400).json({ error: "Invalid task ID" });
+            return;
+        }
 
+        const { title, description, status, priority, start_date, due_date } = req.body;
+
+        const fields: string[] = [];
+        const values: unknown[] = [];
+        let paramIndex = 1;
+
+        if (title !== undefined) {
+            if (!String(title).trim()) {
+                res.status(400).json({ error: "Title cannot be empty" });
+                return;
+            }
+            fields.push(`title = $${paramIndex++}`);
+            values.push(String(title).trim());
+        }
+
+        if (description !== undefined) {
+            fields.push(`description = $${paramIndex++}`);
+            values.push(description);
+        }
+
+        if (status !== undefined) {
+            if (!VALID_STATUSES.includes(status)) {
+                res.status(400).json({ error: "Status must be todo, in_progress, or done" });
+                return;
+            }
+            fields.push(`status = $${paramIndex++}`);
+            values.push(status);
+
+            if (status === "done") {
+                fields.push("finished_at = NOW()");
+            } else {
+                fields.push("finished_at = NULL");
+            }
+        }
+
+        if (priority !== undefined) {
+            if (!VALID_PRIORITIES.includes(priority)) {
+                res.status(400).json({ error: "Priority must be low, medium, or high" });
+                return;
+            }
+            fields.push(`priority = $${paramIndex++}`);
+            values.push(priority);
+        }
+
+        if (start_date !== undefined) {
+            fields.push(`start_date = $${paramIndex++}`);
+            values.push(start_date || null);
+        }
+
+        if (due_date !== undefined) {
+            fields.push(`due_date = $${paramIndex++}`);
+            values.push(due_date || null);
+        }
+
+        if (fields.length === 0) {
+            res.status(400).json({ error: "No fields provided to update" });
+            return;
+        }
+
+        values.push(taskId, req.user?.userID);
+
+        const result = await pool.query(
+            `UPDATE tasks
+       SET ${fields.join(", ")}
+       WHERE id = $${paramIndex} AND creator_id = $${paramIndex + 1}
+       RETURNING *`,
+            values
+        );
+
+        if (result.rows.length === 0) {
+            res.status(404).json({ error: "Task not found" });
+            return;
+        }
+
+        res.json({
+            message: "Task updated successfully",
+            task: result.rows[0],
+        });
+    } catch (error) {
+        console.error("Update task error:", error);
+        res.status(500).json({ error: "Internal server error while updating task" });
+    }
+});
+router.delete("/:id", async (req: AuthRequest, res: Response) => {
+    try {
+        const taskId = Number(req.params.id);
+        if (!Number.isInteger(taskId) || taskId <= 0) {
+            res.status(400).json({ error: "Invalid task ID" });
+            return;
+        }
+
+        const result = await pool.query(
+            `DELETE FROM tasks
+       WHERE id = $1 AND creator_id = $2
+       RETURNING id`,
+            [taskId, req.user?.userID]
+        );
+
+        if (result.rows.length === 0) {
+            res.status(404).json({ error: "Task not found" });
+            return;
+        }
+
+        res.json({
+            message: "Task deleted successfully",
+            id: result.rows[0].id,
+        });
+    } catch (error) {
+        console.error("Delete task error:", error);
+        res.status(500).json({ error: "Internal server error while deleting task" });
+    }
+});
 export default router;

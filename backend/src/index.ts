@@ -1,7 +1,7 @@
 import "dotenv/config";
 import express, { Request, Response } from "express";
 import cors from "cors";
-
+import taskRouter from "./routes/tasks";
 import pool from "./database";
 import authRouter from "./routes/auth";
 
@@ -15,6 +15,7 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 app.use("/api/auth", authRouter);
+app.use("/api/tasks", taskRouter);
 
 app.get("/api/health", async (req: Request, res: Response) => {
     try {

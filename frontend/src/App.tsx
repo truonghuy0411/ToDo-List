@@ -1,3 +1,4 @@
+import { TaskBoard } from "./components/TaskBoard";
 import { useEffect, useState } from "react";
 import { CheckSquare, Loader2, LogOut } from "lucide-react";
 import { apiRequest, clearToken, getToken } from "./api/client";
@@ -70,10 +71,8 @@ export function App() {
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
-        <p className="text-sm text-zinc-500">
-          Welcome back, <span className="font-medium text-zinc-900">{user.username}</span>. Task board coming next!
-        </p>
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+        <TaskBoard />
       </main>
     </div>
   );

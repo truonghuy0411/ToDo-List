@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { CheckSquare, Loader2 } from "lucide-react";
+import { Fish, Loader2 } from "lucide-react";
 import { apiRequest, setToken } from "../api/client";
 import type { User } from "../types";
 
@@ -46,11 +46,11 @@ export function AuthForm({ onAuthSuccess }: AuthFormProps) {
         <div className="min-h-screen flex items-center justify-center px-4 bg-zinc-50">
             <div className="w-full max-w-sm">
                 <div className="flex items-center gap-2.5 mb-8 justify-center">
-                    <div className="w-8 h-8 rounded-lg bg-zinc-900 text-white flex items-center justify-center">
-                        <CheckSquare className="w-4 h-4" />
+                    <div className="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center">
+                        <Fish className="w-4 h-4" />
                     </div>
                     <span className="text-lg font-semibold tracking-tight text-zinc-900">
-                        Taskflow
+                        GoldieDo
                     </span>
                 </div>
 

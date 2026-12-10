@@ -1,6 +1,6 @@
 import { TaskBoard } from "./components/TaskBoard";
 import { useEffect, useState } from "react";
-import { CheckSquare, Loader2, LogOut } from "lucide-react";
+import { Fish, Loader2, LogOut } from "lucide-react";
 import { apiRequest, clearToken, getToken } from "./api/client";
 import { AuthForm } from "./components/AuthForm";
 import type { User } from "./types";
@@ -52,10 +52,10 @@ export function App() {
       <header className="sticky top-0 z-10 bg-white/80 backdrop-blur border-b border-zinc-200/80">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-md bg-zinc-900 text-white flex items-center justify-center">
-              <CheckSquare className="w-3.5 h-3.5" />
+            <div className="w-7 h-7 rounded-md bg-amber-500 text-white flex items-center justify-center">
+              <Fish className="w-4 h-4" />
             </div>
-            <span className="font-semibold text-sm tracking-tight">Taskflow</span>
+            <span className="font-semibold text-sm tracking-tight">GoldieDo</span>
           </div>
 
           <div className="flex items-center gap-4">

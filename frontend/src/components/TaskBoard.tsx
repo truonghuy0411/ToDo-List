@@ -1,3 +1,4 @@
+import { TaskDetailDrawer } from "./TaskDetailDrawer";
 import { useEffect, useState, type FormEvent } from "react";
 import {
     Calendar,
@@ -28,7 +29,7 @@ export function TaskBoard() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [filter, setFilter] = useState<FilterStatus>("all");
-
+    const [selectedTask, setSelectedTask] = useState<Task | null>(null);
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [priority, setPriority] = useState<TaskPriority>("medium");
@@ -259,11 +260,13 @@ export function TaskBoard() {
                                     {isDone && <Check className="w-3 h-3 stroke-[2.5]" />}
                                 </button>
 
-                                <div className="flex-1 min-w-0">
-                                    <p
-                                        className={`text-sm font-medium leading-snug ${isDone ? "line-through text-zinc-400" : "text-zinc-900"
-                                            }`}
-                                    >
+                                <div
+                                    className="flex-1 min-w-0 cursor-pointer"
+                                    onClick={() => setSelectedTask(task)}
+                                >                                    <p
+                                    className={`text-sm font-medium leading-snug ${isDone ? "line-through text-zinc-400" : "text-zinc-900"
+                                        }`}
+                                >
                                         {task.title}
                                     </p>
                                     {task.description && (
@@ -315,6 +318,20 @@ export function TaskBoard() {
                         );
                     })}
                 </div>
+            )}
+            {selectedTask && (
+                <TaskDetailDrawer
+                    task={selectedTask}
+                    onClose={() => setSelectedTask(null)}
+                    onUpdated={(updated) =>
+                        setTasks((prev) =>
+                            prev.map((t) => (t.id === updated.id ? updated : t))
+                        )
+                    }
+                    onDeleted={(deletedId) =>
+                        setTasks((prev) => prev.filter((t) => t.id !== deletedId))
+                    }
+                />
             )}
         </div>
     );

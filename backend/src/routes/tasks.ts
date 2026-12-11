@@ -1,6 +1,7 @@
 import { Router, Response } from "express";
 import pool from "../database";
 import { authenToken, AuthRequest } from "../middleware/auth";
+import { canAccessTask } from "../utils/taskAccess";
 
 const router = Router();
 
@@ -50,9 +51,11 @@ router.post("/", async (req: AuthRequest, res: Response) => {
 router.get("/", async (req: AuthRequest, res: Response) => {
     try {
         const result = await pool.query(
-            `SELECT * FROM tasks
-       WHERE creator_id = $1
-       ORDER BY created_at DESC`,
+            `SELECT DISTINCT t.*
+       FROM tasks t
+       LEFT JOIN task_assignees ta ON t.id = ta.task_id
+       WHERE t.creator_id = $1 OR ta.user_id = $1
+       ORDER BY t.created_at DESC`,
             [req.user?.userID]
         );
 
@@ -71,16 +74,16 @@ router.get("/:id", async (req: AuthRequest, res: Response) => {
             return;
         }
 
-        const result = await pool.query(
-            `SELECT * FROM tasks
-       WHERE id = $1 AND creator_id = $2`,
-            [taskId, req.user?.userID]
-        );
-
-        if (result.rows.length === 0) {
+        const allowed = await canAccessTask(taskId, req.user!.userID);
+        if (!allowed) {
             res.status(404).json({ error: "Task not found" });
             return;
         }
+
+        const result = await pool.query(
+            `SELECT * FROM tasks WHERE id = $1`,
+            [taskId]
+        );
 
         res.json({ task: result.rows[0] });
     } catch (error) {
@@ -155,12 +158,18 @@ router.patch("/:id", async (req: AuthRequest, res: Response) => {
             return;
         }
 
-        values.push(taskId, req.user?.userID);
+        const allowed = await canAccessTask(taskId, req.user!.userID);
+        if (!allowed) {
+            res.status(404).json({ error: "Task not found" });
+            return;
+        }
+
+        values.push(taskId);
 
         const result = await pool.query(
             `UPDATE tasks
        SET ${fields.join(", ")}
-       WHERE id = $${paramIndex} AND creator_id = $${paramIndex + 1}
+       WHERE id = $${paramIndex}
        RETURNING *`,
             values
         );

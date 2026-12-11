@@ -20,3 +20,19 @@ export interface Task {
     created_at: string;
     creator_id: number;
 }
+
+export interface Comment {
+    id: number;
+    content: string;
+    task_id: number;
+    user_id: number;
+    created_at: string;
+    username: string;
+}
+
+export interface Assignee {
+    id: number;
+    username: string;
+    email: string;
+    assigned_at: string;
+}

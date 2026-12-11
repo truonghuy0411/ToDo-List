@@ -1,8 +1,8 @@
-import { TaskBoard } from "./components/TaskBoard";
 import { useEffect, useState } from "react";
-import { Fish, Loader2, LogOut } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { apiRequest, clearToken, getToken } from "./api/client";
 import { AuthForm } from "./components/AuthForm";
+import { TaskBoard } from "./components/TaskBoard";
 import type { User } from "./types";
 
 export function App() {
@@ -47,35 +47,7 @@ export function App() {
     return <AuthForm onAuthSuccess={(loggedInUser) => setUser(loggedInUser)} />;
   }
 
-  return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900">
-      <header className="sticky top-0 z-10 bg-white/80 backdrop-blur border-b border-zinc-200/80">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-md bg-amber-500 text-white flex items-center justify-center">
-              <Fish className="w-4 h-4" />
-            </div>
-            <span className="font-semibold text-sm tracking-tight">GoldieDo</span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-zinc-600">{user.username}</span>
-            <button
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 transition cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
-        <TaskBoard />
-      </main>
-    </div>
-  );
+  return <TaskBoard user={user} onLogout={handleLogout} />;
 }
 
 export default App;

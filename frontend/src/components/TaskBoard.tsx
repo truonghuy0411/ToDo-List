@@ -1,16 +1,49 @@
-import { TaskDetailDrawer } from "./TaskDetailDrawer";
 import { useEffect, useState, type FormEvent } from "react";
 import {
+    ArrowUpDown,
     Calendar,
     Check,
+    Clock,
     Loader2,
     Plus,
+    Search,
     Trash2,
+    X,
 } from "lucide-react";
 import { apiRequest } from "../api/client";
-import type { Task, TaskPriority, TaskStatus } from "../types";
+import type { Task, TaskPriority, TaskStatus, User } from "../types";
+import {
+    DUE_PRESETS,
+    formatDateTime,
+    getPresetDueDate,
+    isDueToday,
+    isDueUpcoming,
+    isTaskOverdue,
+} from "../utils/date";
+import { Sidebar, type SmartView } from "./Sidebar";
+import { TaskDetailDrawer } from "./TaskDetailDrawer";
 
 type FilterStatus = "all" | TaskStatus;
+type SortOption = "newest" | "due_soonest" | "priority_high";
+
+interface TaskBoardProps {
+    user: User;
+    onLogout: () => void;
+}
+
+const PRIORITY_RANK: Record<TaskPriority, number> = {
+    high: 3,
+    medium: 2,
+    low: 1,
+};
+
+const SMART_VIEW_TITLES: Record<SmartView, string> = {
+    all: "All Tasks",
+    today: "Today",
+    upcoming: "Upcoming",
+    overdue: "Overdue",
+    completed: "Completed",
+};
 
 const PRIORITY_STYLES: Record<TaskPriority, { dot: string; label: string }> = {
     low: { dot: "bg-zinc-400", label: "Low" },
@@ -24,11 +57,14 @@ const STATUS_LABELS: Record<TaskStatus, string> = {
     done: "Done",
 };
 
-export function TaskBoard() {
+export function TaskBoard({ user, onLogout }: TaskBoardProps) {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [activeView, setActiveView] = useState<SmartView>("all");
     const [filter, setFilter] = useState<FilterStatus>("all");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [sortBy, setSortBy] = useState<SortOption>("newest");
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
@@ -99,6 +135,22 @@ export function TaskBoard() {
         }
     }
 
+    async function handlePriorityChange(taskId: number, newPriority: TaskPriority) {
+        setError(null);
+        try {
+            const data = await apiRequest<{ task: Task }>(`/tasks/${taskId}`, {
+                method: "PATCH",
+                body: JSON.stringify({ priority: newPriority }),
+            });
+
+            setTasks((prev) =>
+                prev.map((task) => (task.id === taskId ? data.task : task))
+            );
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Failed to update priority");
+        }
+    }
+
     async function handleDeleteTask(taskId: number) {
         setError(null);
         try {
@@ -109,50 +161,143 @@ export function TaskBoard() {
         }
     }
 
-    const filteredTasks =
-        filter === "all" ? tasks : tasks.filter((t) => t.status === filter);
-
-    const counts = {
+    const smartViewCounts = {
         all: tasks.length,
-        todo: tasks.filter((t) => t.status === "todo").length,
-        in_progress: tasks.filter((t) => t.status === "in_progress").length,
-        done: tasks.filter((t) => t.status === "done").length,
+        today: tasks.filter((t) => t.status !== "done" && isDueToday(t.due_date)).length,
+        upcoming: tasks.filter((t) => isDueUpcoming(t.due_date, t.status)).length,
+        overdue: tasks.filter((t) => isTaskOverdue(t.due_date, t.status)).length,
+        completed: tasks.filter((t) => t.status === "done").length,
     };
 
-    return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 className="text-xl font-semibold tracking-tight text-zinc-900">
-                        Tasks
-                    </h1>
-                    <p className="text-sm text-zinc-500 mt-0.5">
-                        {counts.done} of {counts.all} completed
-                    </p>
-                </div>
+    const viewTasks = tasks.filter((t) => {
+        if (activeView === "today") return t.status !== "done" && isDueToday(t.due_date);
+        if (activeView === "upcoming") return isDueUpcoming(t.due_date, t.status);
+        if (activeView === "overdue") return isTaskOverdue(t.due_date, t.status);
+        if (activeView === "completed") return t.status === "done";
+        return true;
+    });
 
-                <div className="inline-flex items-center p-1 bg-zinc-200/60 rounded-lg self-start">
-                    {(["all", "todo", "in_progress", "done"] as FilterStatus[]).map(
-                        (tab) => {
-                            const active = filter === tab;
-                            return (
-                                <button
-                                    key={tab}
-                                    type="button"
-                                    onClick={() => setFilter(tab)}
-                                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition cursor-pointer ${active
-                                        ? "bg-white text-zinc-900 shadow-xs"
-                                        : "text-zinc-600 hover:text-zinc-900"
-                                        }`}
+    const counts = {
+        all: viewTasks.length,
+        todo: viewTasks.filter((t) => t.status === "todo").length,
+        in_progress: viewTasks.filter((t) => t.status === "in_progress").length,
+        done: viewTasks.filter((t) => t.status === "done").length,
+    };
+
+    const normalizedSearch = searchQuery.trim().toLowerCase();
+
+    const filteredTasks = viewTasks
+        .filter((t) => (filter === "all" ? true : t.status === filter))
+        .filter((t) => {
+            if (!normalizedSearch) return true;
+            return (
+                t.title.toLowerCase().includes(normalizedSearch) ||
+                (t.description ?? "").toLowerCase().includes(normalizedSearch)
+            );
+        })
+        .sort((a, b) => {
+            if (sortBy === "priority_high") {
+                return PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority];
+            }
+            if (sortBy === "due_soonest") {
+                if (!a.due_date && !b.due_date) return 0;
+                if (!a.due_date) return 1;
+                if (!b.due_date) return -1;
+                return new Date(a.due_date).getTime() - new Date(b.due_date).getTime();
+            }
+            return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        });
+
+    return (
+        <div className="flex h-screen overflow-hidden bg-zinc-50 text-zinc-900">
+            <Sidebar
+                user={user}
+                activeView={activeView}
+                counts={smartViewCounts}
+                onSelectView={(view) => {
+                    setActiveView(view);
+                    setFilter("all");
+                }}
+                onLogout={onLogout}
+            />
+
+            <main className="flex-1 overflow-y-auto">
+                <div className="max-w-4xl mx-auto px-6 py-8 space-y-6">
+                    {/* Heading + Search & Sort toolbar */}
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h1 className="text-xl font-semibold tracking-tight text-zinc-900">
+                                {SMART_VIEW_TITLES[activeView]}
+                            </h1>
+                            <p className="text-sm text-zinc-500 mt-0.5">
+                                {counts.done} of {counts.all} completed
+                            </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                            {/* Search input */}
+                            <div className="relative">
+                                <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Search tasks..."
+                                    className="w-48 sm:w-56 pl-8 pr-7 py-1.5 text-xs bg-white border border-zinc-200 rounded-lg text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition"
+                                />
+                                {searchQuery && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setSearchQuery("")}
+                                        aria-label="Clear search"
+                                        className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                                    >
+                                        <X className="w-3.5 h-3.5" />
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Sort selector */}
+                            <div className="inline-flex items-center gap-1.5 bg-white border border-zinc-200 rounded-lg px-2.5 py-1.5">
+                                <ArrowUpDown className="w-3.5 h-3.5 text-zinc-400" />
+                                <select
+                                    value={sortBy}
+                                    onChange={(e) => setSortBy(e.target.value as SortOption)}
+                                    aria-label="Sort tasks"
+                                    className="text-xs text-zinc-700 bg-transparent focus:outline-none cursor-pointer"
                                 >
-                                    {tab === "all" ? "All" : STATUS_LABELS[tab]}
-                                    <span className="ml-1.5 text-zinc-400">{counts[tab]}</span>
-                                </button>
-                            );
-                        }
+                                    <option value="newest">Newest first</option>
+                                    <option value="due_soonest">Due soonest</option>
+                                    <option value="priority_high">Priority: High → Low</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Status filter pills */}
+                    {activeView !== "completed" && (
+                        <div className="inline-flex items-center p-1 bg-zinc-200/60 rounded-lg">
+                            {(["all", "todo", "in_progress", "done"] as FilterStatus[]).map(
+                                (tab) => {
+                                    const active = filter === tab;
+                                    return (
+                                        <button
+                                            key={tab}
+                                            type="button"
+                                            onClick={() => setFilter(tab)}
+                                            className={`px-3 py-1.5 text-xs font-medium rounded-md transition cursor-pointer ${active
+                                                ? "bg-white text-zinc-900 shadow-xs"
+                                                : "text-zinc-600 hover:text-zinc-900"
+                                                }`}
+                                        >
+                                            {tab === "all" ? "All" : STATUS_LABELS[tab]}
+                                            <span className="ml-1.5 text-zinc-400">{counts[tab]}</span>
+                                        </button>
+                                    );
+                                }
+                            )}
+                        </div>
                     )}
-                </div>
-            </div>
 
             {error && (
                 <div className="px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
@@ -210,15 +355,40 @@ export function TaskBoard() {
                                 </select>
                             </div>
 
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="text-xs text-zinc-500">Due:</span>
                                 <input
-                                    type="date"
+                                    type="datetime-local"
                                     value={dueDate}
                                     onChange={(e) => setDueDate(e.target.value)}
                                     className="text-xs text-zinc-700 bg-zinc-100 hover:bg-zinc-200/70 rounded-md px-2 py-1 focus:outline-none cursor-pointer"
                                 />
+                                {dueDate ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => setDueDate("")}
+                                        className="text-xs text-zinc-500 hover:text-zinc-900 px-1.5 py-0.5 rounded hover:bg-zinc-100 transition cursor-pointer"
+                                    >
+                                        Clear
+                                    </button>
+                                ) : (
+                                    <span className="text-xs text-zinc-400">No deadline</span>
+                                )}
                             </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 px-2">
+                            <span className="text-[11px] text-zinc-400 mr-0.5">Quick set:</span>
+                            {DUE_PRESETS.map((preset) => (
+                                <button
+                                    key={preset.label}
+                                    type="button"
+                                    onClick={() => setDueDate(getPresetDueDate(preset.hours))}
+                                    className="px-2 py-0.5 text-[11px] font-medium text-zinc-600 bg-zinc-100 hover:bg-amber-50 hover:text-amber-700 border border-transparent hover:border-amber-200 rounded-md transition cursor-pointer"
+                                >
+                                    {preset.label}
+                                </button>
+                            ))}
                         </div>
                     </div>
                 )}
@@ -240,6 +410,7 @@ export function TaskBoard() {
                     {filteredTasks.map((task) => {
                         const isDone = task.status === "done";
                         const priorityMeta = PRIORITY_STYLES[task.priority];
+                        const overdue = isTaskOverdue(task.due_date, task.status);
 
                         return (
                             <div
@@ -263,12 +434,20 @@ export function TaskBoard() {
                                 <div
                                     className="flex-1 min-w-0 cursor-pointer"
                                     onClick={() => setSelectedTask(task)}
-                                >                                    <p
-                                    className={`text-sm font-medium leading-snug ${isDone ? "line-through text-zinc-400" : "text-zinc-900"
-                                        }`}
                                 >
-                                        {task.title}
-                                    </p>
+                                    <div className="flex items-center gap-2">
+                                        <p
+                                            className={`text-sm font-medium leading-snug ${isDone ? "line-through text-zinc-400" : "text-zinc-900"
+                                                }`}
+                                        >
+                                            {task.title}
+                                        </p>
+                                        {task.creator_id !== user.id && (
+                                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/80 shrink-0">
+                                                Shared
+                                            </span>
+                                        )}
+                                    </div>
                                     {task.description && (
                                         <p className="text-xs text-zinc-500 mt-1 line-clamp-2">
                                             {task.description}
@@ -283,16 +462,39 @@ export function TaskBoard() {
                                             {priorityMeta.label}
                                         </span>
 
-                                        {task.due_date && (
-                                            <span className="inline-flex items-center gap-1">
-                                                <Calendar className="w-3 h-3 text-zinc-400" />
-                                                {new Date(task.due_date).toLocaleDateString()}
+                                        <span className="inline-flex items-center gap-1 text-zinc-400">
+                                            <Clock className="w-3 h-3" />
+                                            Created {formatDateTime(task.created_at)}
+                                        </span>
+
+                                        {task.due_date ? (
+                                            <span
+                                                className={`inline-flex items-center gap-1 ${overdue ? "text-rose-600 font-medium" : "text-zinc-500"}`}
+                                            >
+                                                <Calendar className="w-3 h-3" />
+                                                Due {formatDateTime(task.due_date)}
+                                                {overdue && " (Overdue)"}
                                             </span>
+                                        ) : (
+                                            <span className="text-zinc-400">No deadline</span>
                                         )}
                                     </div>
                                 </div>
 
                                 <div className="flex items-center gap-2 shrink-0">
+                                    <select
+                                        value={task.priority}
+                                        onChange={(e) =>
+                                            handlePriorityChange(task.id, e.target.value as TaskPriority)
+                                        }
+                                        aria-label="Task priority"
+                                        className="text-xs text-zinc-600 bg-zinc-100 hover:bg-zinc-200/70 rounded-md px-2 py-1 focus:outline-none cursor-pointer"
+                                    >
+                                        <option value="low">Low</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="high">High</option>
+                                    </select>
+
                                     <select
                                         value={task.status}
                                         onChange={(e) =>
@@ -305,34 +507,39 @@ export function TaskBoard() {
                                         <option value="done">Done</option>
                                     </select>
 
-                                    <button
-                                        type="button"
-                                        onClick={() => handleDeleteTask(task.id)}
-                                        aria-label="Delete task"
-                                        className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 transition cursor-pointer"
-                                    >
-                                        <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
+                                    {task.creator_id === user.id && (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDeleteTask(task.id)}
+                                            aria-label="Delete task"
+                                            className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 transition cursor-pointer"
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         );
                     })}
                 </div>
             )}
-            {selectedTask && (
-                <TaskDetailDrawer
-                    task={selectedTask}
-                    onClose={() => setSelectedTask(null)}
-                    onUpdated={(updated) =>
-                        setTasks((prev) =>
-                            prev.map((t) => (t.id === updated.id ? updated : t))
-                        )
-                    }
-                    onDeleted={(deletedId) =>
-                        setTasks((prev) => prev.filter((t) => t.id !== deletedId))
-                    }
-                />
-            )}
+                    {selectedTask && (
+                        <TaskDetailDrawer
+                            task={selectedTask}
+                            currentUserId={user.id}
+                            onClose={() => setSelectedTask(null)}
+                            onUpdated={(updated) =>
+                                setTasks((prev) =>
+                                    prev.map((t) => (t.id === updated.id ? updated : t))
+                                )
+                            }
+                            onDeleted={(deletedId) =>
+                                setTasks((prev) => prev.filter((t) => t.id !== deletedId))
+                            }
+                        />
+                    )}
+                </div>
+            </main>
         </div>
     );
 }

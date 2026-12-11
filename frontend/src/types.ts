@@ -36,3 +36,21 @@ export interface Assignee {
     email: string;
     assigned_at: string;
 }
+
+export interface TaskDocumentData {
+    task_id: number;
+    content: string;
+    updated_at: string | null;
+    updated_by_username: string | null;
+}
+
+export interface Attachment {
+    id: number;
+    task_id: number;
+    uploaded_by: number | null;
+    uploaded_by_username: string | null;
+    original_name: string;
+    mime_type: string;
+    size_bytes: number;
+    created_at: string;
+}

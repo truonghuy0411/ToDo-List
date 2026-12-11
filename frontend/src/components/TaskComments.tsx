@@ -3,6 +3,7 @@ import { Loader2, MessageSquare, Send, Trash2 } from "lucide-react";
 import { apiRequest } from "../api/client";
 import type { Comment } from "../types";
 import { formatDateTime } from "../utils/date";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 interface TaskCommentsProps {
     taskId: number;
@@ -15,6 +16,7 @@ export function TaskComments({ taskId, currentUserId }: TaskCommentsProps) {
     const [content, setContent] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -131,7 +133,7 @@ export function TaskComments({ taskId, currentUserId }: TaskCommentsProps) {
                                         {comment.user_id === currentUserId && (
                                             <button
                                                 type="button"
-                                                onClick={() => handleDeleteComment(comment.id)}
+                                                onClick={() => setPendingDeleteId(comment.id)}
                                                 aria-label="Delete comment"
                                                 className="p-0.5 text-zinc-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition cursor-pointer"
                                             >
@@ -170,6 +172,19 @@ export function TaskComments({ taskId, currentUserId }: TaskCommentsProps) {
                     )}
                 </button>
             </form>
+
+            {pendingDeleteId !== null && (
+                <ConfirmDialog
+                    title="Delete comment?"
+                    message="Do you want to delete this comment? This action cannot be undone."
+                    onCancel={() => setPendingDeleteId(null)}
+                    onConfirm={() => {
+                        const targetId = pendingDeleteId;
+                        setPendingDeleteId(null);
+                        handleDeleteComment(targetId);
+                    }}
+                />
+            )}
         </div>
     );
 }

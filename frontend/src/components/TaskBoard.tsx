@@ -20,6 +20,7 @@ import {
     isDueUpcoming,
     isTaskOverdue,
 } from "../utils/date";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Sidebar, type SmartView } from "./Sidebar";
 import { TaskDetailDrawer } from "./TaskDetailDrawer";
 
@@ -66,6 +67,7 @@ export function TaskBoard({ user, onLogout }: TaskBoardProps) {
     const [searchQuery, setSearchQuery] = useState("");
     const [sortBy, setSortBy] = useState<SortOption>("newest");
     const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+    const [pendingDeleteTask, setPendingDeleteTask] = useState<Task | null>(null);
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [priority, setPriority] = useState<TaskPriority>("medium");
@@ -510,7 +512,7 @@ export function TaskBoard({ user, onLogout }: TaskBoardProps) {
                                     {task.creator_id === user.id && (
                                         <button
                                             type="button"
-                                            onClick={() => handleDeleteTask(task.id)}
+                                            onClick={() => setPendingDeleteTask(task)}
                                             aria-label="Delete task"
                                             className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 transition cursor-pointer"
                                         >
@@ -536,6 +538,19 @@ export function TaskBoard({ user, onLogout }: TaskBoardProps) {
                             onDeleted={(deletedId) =>
                                 setTasks((prev) => prev.filter((t) => t.id !== deletedId))
                             }
+                        />
+                    )}
+
+                    {pendingDeleteTask && (
+                        <ConfirmDialog
+                            title="Delete task?"
+                            message={`Do you want to delete "${pendingDeleteTask.title}"? All its comments, document, and attachments will also be permanently removed.`}
+                            onCancel={() => setPendingDeleteTask(null)}
+                            onConfirm={() => {
+                                const targetId = pendingDeleteTask.id;
+                                setPendingDeleteTask(null);
+                                handleDeleteTask(targetId);
+                            }}
                         />
                     )}
                 </div>

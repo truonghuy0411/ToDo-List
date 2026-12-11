@@ -7,8 +7,11 @@ import {
     getPresetDueDate,
     toDateTimeLocalValue,
 } from "../utils/date";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { TaskAssignees } from "./TaskAssignees";
+import { TaskAttachments } from "./TaskAttachments";
 import { TaskComments } from "./TaskComments";
+import { TaskDocument } from "./TaskDocument";
 
 interface TaskDetailDrawerProps {
     task: Task;
@@ -33,6 +36,8 @@ export function TaskDetailDrawer({
     const [dueDate, setDueDate] = useState(toDateTimeLocalValue(task.due_date));
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [activeTab, setActiveTab] = useState<"details" | "document">("details");
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
     useEffect(() => {
         setTitle(task.title);
@@ -101,11 +106,32 @@ export function TaskDetailDrawer({
                 className="fixed inset-0 bg-zinc-900/20 backdrop-blur-[1px]"
             />
 
-            <div className="relative z-10 w-full max-w-md bg-white border-l border-zinc-200 h-full flex flex-col shadow-xl">
-                <div className="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
-                    <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-                        Task Details
-                    </span>
+            <div className="relative z-10 w-full max-w-lg bg-white border-l border-zinc-200 h-full flex flex-col shadow-xl">
+                <div className="px-6 py-3.5 border-b border-zinc-100 flex items-center justify-between gap-3">
+                    <div className="inline-flex items-center p-0.5 bg-zinc-100 rounded-lg">
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab("details")}
+                            className={`px-3 py-1 text-xs font-medium rounded-md transition cursor-pointer ${
+                                activeTab === "details"
+                                    ? "bg-white text-zinc-900 shadow-xs"
+                                    : "text-zinc-500 hover:text-zinc-900"
+                            }`}
+                        >
+                            Details
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab("document")}
+                            className={`px-3 py-1 text-xs font-medium rounded-md transition cursor-pointer ${
+                                activeTab === "document"
+                                    ? "bg-white text-zinc-900 shadow-xs"
+                                    : "text-zinc-500 hover:text-zinc-900"
+                            }`}
+                        >
+                            Document
+                        </button>
+                    </div>
                     <button
                         type="button"
                         onClick={onClose}
@@ -117,6 +143,10 @@ export function TaskDetailDrawer({
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                    {activeTab === "document" ? (
+                        <TaskDocument taskId={task.id} />
+                    ) : (
+                        <>
                     <form onSubmit={handleSave} className="space-y-5">
                     {error && (
                         <div className="px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
@@ -254,7 +284,7 @@ export function TaskDetailDrawer({
                         {task.creator_id === currentUserId ? (
                             <button
                                 type="button"
-                                onClick={handleDelete}
+                                onClick={() => setConfirmDeleteOpen(true)}
                                 className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
                             >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -291,9 +321,29 @@ export function TaskDetailDrawer({
                         isCreator={task.creator_id === currentUserId}
                     />
 
+                    <TaskAttachments
+                        taskId={task.id}
+                        currentUserId={currentUserId}
+                        isCreator={task.creator_id === currentUserId}
+                    />
+
                     <TaskComments taskId={task.id} currentUserId={currentUserId} />
+                        </>
+                    )}
                 </div>
             </div>
+
+            {confirmDeleteOpen && (
+                <ConfirmDialog
+                    title="Delete task?"
+                    message={`Do you want to delete "${task.title}"? All its comments, document, and attachments will also be permanently removed.`}
+                    onCancel={() => setConfirmDeleteOpen(false)}
+                    onConfirm={() => {
+                        setConfirmDeleteOpen(false);
+                        handleDelete();
+                    }}
+                />
+            )}
         </div>
     );
 }

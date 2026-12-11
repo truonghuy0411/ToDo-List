@@ -27,6 +27,7 @@ const DICTIONARY = {
         haveAccount: "Already have an account?",
         signUp: "Sign up",
         signOut: "Sign out",
+        orContinueWith: "or",
 
         // Sidebar & Views
         workspace: "Workspace",
@@ -169,6 +170,7 @@ const DICTIONARY = {
         haveAccount: "Đã có tài khoản?",
         signUp: "Đăng ký",
         signOut: "Đăng xuất",
+        orContinueWith: "hoặc",
 
         // Sidebar & Views
         workspace: "Không gian",

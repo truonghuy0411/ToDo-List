@@ -1,10 +1,31 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, Fish, Loader2, Moon, Sun } from "lucide-react";
 import { apiRequest, setToken } from "../api/client";
 import { useI18n } from "../i18n";
 import type { User } from "../types";
 import { AmbientGoldfishBg } from "./AmbientGoldfishBg";
 import { GoldieMascot } from "./GoldieMascot";
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+
+declare global {
+    interface Window {
+        google?: {
+            accounts: {
+                id: {
+                    initialize: (config: {
+                        client_id: string;
+                        callback: (response: { credential?: string }) => void;
+                    }) => void;
+                    renderButton: (
+                        parent: HTMLElement,
+                        options: Record<string, unknown>
+                    ) => void;
+                };
+            };
+        };
+    }
+}
 
 interface AuthFormProps {
     isDark: boolean;
@@ -21,6 +42,81 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    const googleBtnRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        if (!GOOGLE_CLIENT_ID) return;
+
+        let cancelled = false;
+
+        async function handleGoogleCredential(credential: string) {
+            setError(null);
+            setLoading(true);
+            try {
+                const data = await apiRequest<{ token: string; user: User }>(
+                    "/auth/google",
+                    {
+                        method: "POST",
+                        body: JSON.stringify({ credential }),
+                    }
+                );
+                setToken(data.token);
+                onAuthSuccess(data.user);
+            } catch (err) {
+                setError(
+                    err instanceof Error ? err.message : "Google sign-in failed"
+                );
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function initButton() {
+            if (cancelled || !window.google?.accounts?.id || !googleBtnRef.current) {
+                return;
+            }
+            googleBtnRef.current.innerHTML = "";
+            window.google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID!,
+                callback: (response) => {
+                    if (response.credential) {
+                        void handleGoogleCredential(response.credential);
+                    }
+                },
+            });
+            window.google.accounts.id.renderButton(googleBtnRef.current, {
+                type: "standard",
+                theme: isDark ? "filled_black" : "outline",
+                size: "large",
+                text: "continue_with",
+                shape: "pill",
+                width: 320,
+                locale: lang,
+            });
+        }
+
+        if (window.google?.accounts?.id) {
+            initButton();
+        } else {
+            const existingScript = document.querySelector<HTMLScriptElement>(
+                'script[src="https://accounts.google.com/gsi/client"]'
+            );
+            if (existingScript) {
+                existingScript.addEventListener("load", initButton);
+            } else {
+                const script = document.createElement("script");
+                script.src = "https://accounts.google.com/gsi/client";
+                script.async = true;
+                script.defer = true;
+                script.onload = initButton;
+                document.head.appendChild(script);
+            }
+        }
+
+        return () => {
+            cancelled = true;
+        };
+    }, [isDark, lang, onAuthSuccess]);
 
     async function handleSubmit(e: FormEvent) {
         e.preventDefault();
@@ -204,6 +300,21 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
                             {mode === "login" ? t.signIn : t.createAccount}
                         </button>
                     </form>
+
+                    {GOOGLE_CLIENT_ID && (
+                        <>
+                            <div className="my-4 flex items-center gap-3">
+                                <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+                                <span className="text-xs text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
+                                    {t.orContinueWith}
+                                </span>
+                                <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+                            </div>
+                            <div className="flex justify-center">
+                                <div ref={googleBtnRef} />
+                            </div>
+                        </>
+                    )}
 
                     <div className="mt-5 pt-4 border-t border-zinc-200/70 dark:border-zinc-800 text-center text-sm text-zinc-500 dark:text-zinc-400">
                         {mode === "login" ? (

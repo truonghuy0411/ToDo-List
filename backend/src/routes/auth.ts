@@ -34,11 +34,16 @@ router.post("/register", async (req: Request, res: Response) => {
         }
 
         const existingUser = await pool.query(
-            "SELECT id FROM users WHERE email = $1",
-            [normalizedEmail]
+            "SELECT id, email, username FROM users WHERE LOWER(email) = $1 OR LOWER(username) = LOWER($2)",
+            [normalizedEmail, trimmedUsername]
         );
         if (existingUser.rows.length > 0) {
-            res.status(409).json({ error: "Email is already in use" });
+            const conflict = existingUser.rows[0];
+            if (conflict.email.toLowerCase() === normalizedEmail) {
+                res.status(409).json({ error: "Email is already in use" });
+            } else {
+                res.status(409).json({ error: "Username is already taken" });
+            }
             return;
         }
 
@@ -63,33 +68,37 @@ router.post("/register", async (req: Request, res: Response) => {
 
 router.post("/login", async (req: Request, res: Response) => {
     try {
-        const { email, password } = req.body;
+        const { identifier, email, password } = req.body;
+        const rawIdentifier = identifier ?? email;
 
-        if (!email) {
-            res.status(400).json({ error: "Email is required" });
+        if (!rawIdentifier || !String(rawIdentifier).trim()) {
+            res.status(400).json({ error: "Email or username is required" });
             return;
         }
-        else if (!password) {
+        if (!password) {
             res.status(400).json({ error: "Password is required" });
             return;
         }
 
-        const normalizedEmail = String(email).trim().toLowerCase();
+        const normalizedIdentifier = String(rawIdentifier).trim().toLowerCase();
 
         const result = await pool.query(
-            "SELECT id, username, email, password_hash FROM users WHERE email = $1",
-            [normalizedEmail]
+            `SELECT id, username, email, password_hash
+             FROM users
+             WHERE LOWER(email) = $1 OR LOWER(username) = $1
+             LIMIT 1`,
+            [normalizedIdentifier]
         );
         const user = result.rows[0];
 
         if (!user) {
-            res.status(401).json({ error: "Invalid email or password" });
+            res.status(401).json({ error: "Invalid email/username or password" });
             return;
         }
 
         const isMatch = await bcrypt.compare(password, user.password_hash);
         if (!isMatch) {
-            res.status(401).json({ error: "Invalid email or password" });
+            res.status(401).json({ error: "Invalid email/username or password" });
             return;
         }
 

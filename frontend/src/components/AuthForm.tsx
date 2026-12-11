@@ -35,7 +35,7 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
 
             const data = await apiRequest<{ token: string; user: User }>("/auth/login", {
                 method: "POST",
-                body: JSON.stringify({ email, password }),
+                body: JSON.stringify({ identifier: email.trim(), password }),
             });
 
             setToken(data.token);
@@ -131,16 +131,20 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
                                 htmlFor="auth-email"
                                 className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5"
                             >
-                                Email
+                                {mode === "login" ? "Email / Username" : "Email"}
                             </label>
                             <input
                                 id="auth-email"
-                                type="email"
+                                type={mode === "login" ? "text" : "email"}
                                 required
-                                autoComplete="email"
+                                autoComplete={mode === "login" ? "username" : "email"}
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                placeholder="name@example.com"
+                                placeholder={
+                                    mode === "login"
+                                        ? "name@example.com or truonghuy"
+                                        : "name@example.com"
+                                }
                                 className="w-full px-3.5 py-2.5 text-sm bg-white/90 dark:bg-zinc-950/80 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 border border-zinc-200 dark:border-zinc-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 transition"
                             />
                         </div>

@@ -19,6 +19,7 @@ import {
     X,
 } from "lucide-react";
 import { apiRequest } from "../api/client";
+import { useI18n } from "../i18n";
 import type { Task, TaskPriority, TaskStatus, User } from "../types";
 import {
     DUE_PRESETS,
@@ -63,14 +64,6 @@ const PRIORITY_RANK: Record<TaskPriority, number> = {
     low: 1,
 };
 
-const SMART_VIEW_TITLES: Record<SmartView, string> = {
-    all: "All Tasks",
-    today: "Today",
-    upcoming: "Upcoming",
-    overdue: "Overdue",
-    completed: "Completed",
-};
-
 const PRIORITY_STYLES: Record<
     TaskPriority,
     {
@@ -111,12 +104,6 @@ const PRIORITY_STYLES: Record<
     },
 };
 
-const STATUS_LABELS: Record<TaskStatus, string> = {
-    todo: "To do",
-    in_progress: "In progress",
-    done: "Done",
-};
-
 const STATUS_BADGE_STYLES: Record<TaskStatus, string> = {
     todo: "bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-100 border-zinc-300/90 dark:border-zinc-700 hover:bg-zinc-200/80 dark:hover:bg-zinc-700",
     in_progress:
@@ -139,6 +126,7 @@ export function TaskBoard({
     onToggleTheme,
     onLogout,
 }: TaskBoardProps) {
+    const { lang, t, toggleLang } = useI18n();
     const [tasks, setTasks] = useState<Task[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -325,9 +313,9 @@ export function TaskBoard({
                     isDueToday(completedTask.due_date) &&
                     remainingTodayAfter === 0
                 ) {
-                    triggerCelebration("All Today tasks completed! Goldie is proud!");
+                    triggerCelebration(t.toastAllTodayDone);
                 } else if (!skipToast && previousStatus && previousStatus !== "done") {
-                    showToast("Task completed!", () => {
+                    showToast(t.toastTaskCompleted, () => {
                         handleStatusChange(taskId, previousStatus, true);
                     });
                 }
@@ -351,7 +339,7 @@ export function TaskBoard({
             setTasks((prev) =>
                 prev.map((t) => (t.id === task.id ? data.task : t))
             );
-            showToast("Task renamed");
+            showToast(t.toastTaskRenamed);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Failed to rename task");
         }
@@ -378,7 +366,7 @@ export function TaskBoard({
         try {
             await apiRequest(`/tasks/${taskId}`, { method: "DELETE" });
             setTasks((prev) => prev.filter((task) => task.id !== taskId));
-            showToast("Task deleted");
+            showToast(t.toastTaskDeleted);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Failed to delete task");
         }
@@ -485,9 +473,7 @@ export function TaskBoard({
                 onSelectLayout={(layout) => setLayoutView(layout)}
                 onFocusComplete={(mode) => {
                     triggerCelebration(
-                        mode === "focus"
-                            ? "Focus session complete! Time for a short break."
-                            : "Break over! Ready to swim back in?"
+                        mode === "focus" ? t.toastFocusDone : t.toastBreakDone
                     );
                 }}
                 onLogout={onLogout}
@@ -511,15 +497,25 @@ export function TaskBoard({
                         <button
                             type="button"
                             onClick={() => setCommandOpen(true)}
-                            title="Quick command (Ctrl + K)"
-                            aria-label="Open command palette"
+                            title={`${t.scCommandPalette} (Ctrl + K)`}
+                            aria-label={t.scCommandPalette}
                             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition cursor-pointer"
                         >
                             <Command className="w-3.5 h-3.5 text-amber-500" />
-                            <span className="hidden sm:inline">Quick</span>
+                            <span className="hidden sm:inline">{t.quick}</span>
                             <kbd className="hidden sm:inline text-[10px] font-mono px-1 py-0.2 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-400">
                                 Ctrl K
                             </kbd>
+                        </button>
+                        <span className="w-px h-4 bg-zinc-200 dark:bg-zinc-800 mx-0.5" />
+                        <button
+                            type="button"
+                            onClick={toggleLang}
+                            title={lang === "en" ? "Chuyển sang Tiếng Việt" : "Switch to English"}
+                            aria-label="Toggle language"
+                            className="px-2 py-1.5 text-xs font-bold tracking-wide text-zinc-700 dark:text-zinc-200 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/15 rounded-lg transition cursor-pointer"
+                        >
+                            {lang === "vi" ? "VI" : "EN"}
                         </button>
                         <span className="w-px h-4 bg-zinc-200 dark:bg-zinc-800 mx-0.5" />
                         <button
@@ -528,7 +524,7 @@ export function TaskBoard({
                                 const next = !pondOn;
                                 setPondOn(next);
                                 localStorage.setItem("goldiedo_pond_enabled", String(next));
-                                showToast(next ? "Aquarium background on" : "Zen focus mode on");
+                                showToast(next ? t.toastPondOn : t.toastPondOff);
                             }}
                             title={pondOn ? "Zen focus mode (hide pond)" : "Show aquarium pond"}
                             aria-label={pondOn ? "Hide aquarium pond" : "Show aquarium pond"}
@@ -592,11 +588,21 @@ export function TaskBoard({
                     <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
                         <div className="space-y-1.5">
                             <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-                                {SMART_VIEW_TITLES[activeView]}
+                                {activeView === "all"
+                                    ? t.allTasks
+                                    : activeView === "today"
+                                      ? t.today
+                                      : activeView === "upcoming"
+                                        ? t.upcoming
+                                        : activeView === "overdue"
+                                          ? t.overdue
+                                          : t.completed}
                             </h1>
                             <div className="flex items-center gap-3">
                                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                                    {counts.done} of {counts.all} completed ({completionPct}%)
+                                    {lang === "vi"
+                                        ? `Đã xong ${counts.done}/${counts.all} việc (${completionPct}%)`
+                                        : `${counts.done} of ${counts.all} completed (${completionPct}%)`}
                                 </p>
                                 {counts.all > 0 && (
                                     <div className="w-28 h-1.5 rounded-full bg-zinc-200/80 dark:bg-zinc-800 overflow-hidden">
@@ -622,7 +628,7 @@ export function TaskBoard({
                                     type="text"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Search tasks... (/)"
+                                    placeholder={t.searchPlaceholder}
                                     className="w-48 sm:w-56 pl-8 pr-7 py-1.5 text-xs bg-white/90 dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition"
                                 />
                                 {searchQuery && (
@@ -646,9 +652,9 @@ export function TaskBoard({
                                     aria-label="Sort tasks"
                                     className="text-xs text-zinc-700 dark:text-zinc-300 bg-transparent focus:outline-none cursor-pointer"
                                 >
-                                    <option value="newest" className="dark:bg-zinc-900">Newest first</option>
-                                    <option value="due_soonest" className="dark:bg-zinc-900">Due soonest</option>
-                                    <option value="priority_high" className="dark:bg-zinc-900">Priority: High → Low</option>
+                                    <option value="newest" className="dark:bg-zinc-900">{t.sortNewest}</option>
+                                    <option value="due_soonest" className="dark:bg-zinc-900">{t.sortDueSoonest}</option>
+                                    <option value="priority_high" className="dark:bg-zinc-900">{t.sortPriorityHigh}</option>
                                 </select>
                             </div>
                         </div>
@@ -670,7 +676,13 @@ export function TaskBoard({
                                                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
                                                 }`}
                                         >
-                                            {tab === "all" ? "All" : STATUS_LABELS[tab]}
+                                            {tab === "all"
+                                                ? t.filterAll
+                                                : tab === "todo"
+                                                  ? t.statusTodo
+                                                  : tab === "in_progress"
+                                                    ? t.statusInProgress
+                                                    : t.statusDone}
                                             <span className="ml-1.5 text-zinc-400 dark:text-zinc-500">{counts[tab]}</span>
                                         </button>
                                     );
@@ -696,7 +708,7 @@ export function TaskBoard({
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         onFocus={() => setShowOptions(true)}
-                        placeholder="Add a new task... (Press N)"
+                        placeholder={t.addTaskPlaceholder}
                         className="flex-1 px-2 py-1.5 text-sm bg-transparent text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none"
                     />
                     <button
@@ -1050,7 +1062,7 @@ export function TaskBoard({
                             <div className="relative z-10 w-full max-w-xs bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 shadow-xl space-y-3">
                                 <div className="flex items-center justify-between">
                                     <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                                        Keyboard Shortcuts
+                                        {t.keyboardShortcuts}
                                     </h3>
                                     <button
                                         type="button"
@@ -1062,15 +1074,15 @@ export function TaskBoard({
                                 </div>
                                 <div className="space-y-2 text-xs">
                                     {[
-                                        { key: "Ctrl K", desc: "Quick command palette" },
-                                        { key: "N", desc: "New task" },
-                                        { key: "/", desc: "Search tasks" },
-                                        { key: "1", desc: "List view" },
-                                        { key: "2", desc: "Kanban view" },
-                                        { key: "3", desc: "Calendar view" },
-                                        { key: "4", desc: "Gantt view" },
-                                        { key: "?", desc: "Toggle shortcuts" },
-                                        { key: "Esc", desc: "Close drawer / modal" },
+                                        { key: "Ctrl K", desc: t.scCommandPalette },
+                                        { key: "N", desc: t.scNewTask },
+                                        { key: "/", desc: t.scSearch },
+                                        { key: "1", desc: t.scListView },
+                                        { key: "2", desc: t.scKanbanView },
+                                        { key: "3", desc: t.scCalendarView },
+                                        { key: "4", desc: t.scGanttView },
+                                        { key: "?", desc: t.scToggleShortcuts },
+                                        { key: "Esc", desc: t.scClose },
                                     ].map((item) => (
                                         <div
                                             key={item.key}

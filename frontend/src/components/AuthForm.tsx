@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Eye, EyeOff, Fish, Loader2, Moon, Sun } from "lucide-react";
 import { apiRequest, setToken } from "../api/client";
+import { useI18n } from "../i18n";
 import type { User } from "../types";
 import { AmbientGoldfishBg } from "./AmbientGoldfishBg";
 import { GoldieMascot } from "./GoldieMascot";
@@ -12,6 +13,7 @@ interface AuthFormProps {
 }
 
 export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps) {
+    const { lang, t, toggleLang } = useI18n();
     const [mode, setMode] = useState<"login" | "register">("login");
     const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
@@ -52,16 +54,28 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
             {/* Live aquarium background */}
             <AmbientGoldfishBg />
 
-            {/* Top-right theme toggle */}
-            <button
-                type="button"
-                onClick={onToggleTheme}
-                title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-                className="fixed top-5 right-5 z-20 p-2.5 rounded-full bg-white/85 dark:bg-zinc-900/85 border border-zinc-200/80 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 shadow-sm backdrop-blur-md transition cursor-pointer"
-            >
-                {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
-            </button>
+            {/* Top-right language + theme controls */}
+            <div className="fixed top-5 right-5 z-20 inline-flex items-center gap-1 p-1 rounded-full bg-white/85 dark:bg-zinc-900/85 border border-zinc-200/80 dark:border-zinc-800 shadow-sm backdrop-blur-md">
+                <button
+                    type="button"
+                    onClick={toggleLang}
+                    title={lang === "en" ? "Chuyển sang Tiếng Việt" : "Switch to English"}
+                    aria-label="Toggle language"
+                    className="px-2.5 py-1.5 rounded-full text-xs font-bold tracking-wide text-zinc-700 dark:text-zinc-200 hover:bg-amber-50 dark:hover:bg-amber-500/15 hover:text-amber-600 dark:hover:text-amber-400 transition cursor-pointer"
+                >
+                    {lang === "vi" ? "VI" : "EN"}
+                </button>
+                <span className="w-px h-4 bg-zinc-200 dark:bg-zinc-800" />
+                <button
+                    type="button"
+                    onClick={onToggleTheme}
+                    title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                    aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                    className="p-2 rounded-full text-zinc-600 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                >
+                    {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+                </button>
+            </div>
 
             <div className="relative z-10 w-full max-w-sm">
                 {/* Brand header with animated Goldie */}
@@ -78,7 +92,7 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
                         </span>
                     </div>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                        Your cheerful goldfish task companion
+                        {t.tagline}
                     </p>
                 </div>
 
@@ -86,12 +100,10 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
                 <div className="bg-white/85 dark:bg-zinc-900/85 backdrop-blur-xl border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-6 shadow-xl shadow-zinc-900/5 dark:shadow-black/30">
                     <div className="mb-5">
                         <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-                            {mode === "login" ? "Welcome back" : "Create your pond"}
+                            {mode === "login" ? t.welcomeBack : t.createPond}
                         </h1>
                         <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-                            {mode === "login"
-                                ? "Sign in to swim through today's tasks."
-                                : "Set up your personal GoldieDo workspace."}
+                            {mode === "login" ? t.loginSubtitle : t.registerSubtitle}
                         </p>
                     </div>
 
@@ -111,7 +123,7 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
                                     htmlFor="auth-username"
                                     className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5"
                                 >
-                                    Username
+                                    {t.username}
                                 </label>
                                 <input
                                     id="auth-username"
@@ -131,7 +143,7 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
                                 htmlFor="auth-email"
                                 className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5"
                             >
-                                {mode === "login" ? "Email / Username" : "Email"}
+                                {mode === "login" ? t.emailOrUsername : t.email}
                             </label>
                             <input
                                 id="auth-email"
@@ -142,7 +154,7 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
                                 onChange={(e) => setEmail(e.target.value)}
                                 placeholder={
                                     mode === "login"
-                                        ? "name@example.com or truonghuy"
+                                        ? t.emailOrUsernamePlaceholder
                                         : "name@example.com"
                                 }
                                 className="w-full px-3.5 py-2.5 text-sm bg-white/90 dark:bg-zinc-950/80 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 border border-zinc-200 dark:border-zinc-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 transition"
@@ -154,7 +166,7 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
                                 htmlFor="auth-password"
                                 className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5"
                             >
-                                Password
+                                {t.password}
                             </label>
                             <div className="relative">
                                 <input
@@ -189,14 +201,14 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
                             className="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-600 active:scale-[0.99] disabled:opacity-50 text-white text-sm font-semibold rounded-xl shadow-sm shadow-amber-500/25 transition flex items-center justify-center gap-2 cursor-pointer"
                         >
                             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                            {mode === "login" ? "Sign in" : "Create account"}
+                            {mode === "login" ? t.signIn : t.createAccount}
                         </button>
                     </form>
 
                     <div className="mt-5 pt-4 border-t border-zinc-200/70 dark:border-zinc-800 text-center text-sm text-zinc-500 dark:text-zinc-400">
                         {mode === "login" ? (
                             <>
-                                Don&apos;t have an account?{" "}
+                                {t.noAccount}{" "}
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -205,12 +217,12 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
                                     }}
                                     className="font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
                                 >
-                                    Sign up
+                                    {t.signUp}
                                 </button>
                             </>
                         ) : (
                             <>
-                                Already have an account?{" "}
+                                {t.haveAccount}{" "}
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -219,7 +231,7 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
                                     }}
                                     className="font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
                                 >
-                                    Sign in
+                                    {t.signIn}
                                 </button>
                             </>
                         )}

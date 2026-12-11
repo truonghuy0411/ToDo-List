@@ -16,6 +16,7 @@ import {
     Sun,
     X,
 } from "lucide-react";
+import { useI18n } from "../i18n";
 import type { User } from "../types";
 import { playBubblePop } from "../utils/sound";
 import { FocusTimer } from "./FocusTimer";
@@ -31,15 +32,6 @@ export interface SmartViewCounts {
     overdue: number;
     completed: number;
 }
-
-const GOLDIE_QUIPS = [
-    "Blub blub! One small task at a time.",
-    "You've got this! Goldie believes in you.",
-    "Keep swimming — momentum beats perfection!",
-    "Take a sip of water and crush the next task!",
-    "Goldie sends lucky bubbles your way!",
-    "Short focus sprints make big goals tiny.",
-];
 
 interface SidebarProps {
     user: User;
@@ -70,6 +62,7 @@ export function Sidebar({
     onFocusComplete,
     onLogout,
 }: SidebarProps) {
+    const { lang, t } = useI18n();
     const [customQuip, setCustomQuip] = useState<string | null>(null);
     const [goldieBoop, setGoldieBoop] = useState(false);
     const quipIndexRef = useRef(0);
@@ -86,7 +79,8 @@ export function Sidebar({
     function handlePokeGoldie() {
         playBubblePop();
         setGoldieBoop(true);
-        const nextQuip = GOLDIE_QUIPS[quipIndexRef.current % GOLDIE_QUIPS.length];
+        const nextQuip =
+            t.goldieQuips[quipIndexRef.current % t.goldieQuips.length];
         quipIndexRef.current += 1;
         setCustomQuip(nextQuip);
 
@@ -106,17 +100,17 @@ export function Sidebar({
         count: number;
         danger?: boolean;
     }[] = [
-        { id: "all", label: "All Tasks", icon: Inbox, count: counts.all },
-        { id: "today", label: "Today", icon: Sun, count: counts.today },
-        { id: "upcoming", label: "Upcoming", icon: CalendarClock, count: counts.upcoming },
+        { id: "all", label: t.allTasks, icon: Inbox, count: counts.all },
+        { id: "today", label: t.today, icon: Sun, count: counts.today },
+        { id: "upcoming", label: t.upcoming, icon: CalendarClock, count: counts.upcoming },
         {
             id: "overdue",
-            label: "Overdue",
+            label: t.overdue,
             icon: AlertCircle,
             count: counts.overdue,
             danger: counts.overdue > 0,
         },
-        { id: "completed", label: "Completed", icon: CheckCircle2, count: counts.completed },
+        { id: "completed", label: t.completed, icon: CheckCircle2, count: counts.completed },
     ];
 
     const goldieMood: GoldieMood =
@@ -124,12 +118,16 @@ export function Sidebar({
 
     const defaultGoldieMessage =
         counts.overdue > 0
-            ? `Grr! ${counts.overdue} overdue ${counts.overdue === 1 ? "task" : "tasks"} waiting!`
+            ? lang === "vi"
+                ? `Gừ! Còn ${counts.overdue} việc quá hạn đang chờ kìa!`
+                : `Grr! ${counts.overdue} overdue ${counts.overdue === 1 ? "task" : "tasks"} waiting!`
             : counts.today > 0
-              ? `${counts.today} ${counts.today === 1 ? "task" : "tasks"} due today. Stay sharp!`
+              ? lang === "vi"
+                  ? `Hôm nay có ${counts.today} việc đến hạn. Cố lên!`
+                  : `${counts.today} ${counts.today === 1 ? "task" : "tasks"} due today. Stay sharp!`
               : counts.all === 0
-                ? "Fresh bowl! Add your first task."
-                : "All caught up! Goldie is swimming happy.";
+                ? t.goldieFreshBowl
+                : t.goldieAllCaughtUp;
 
     const goldieMessage = customQuip ?? defaultGoldieMessage;
 
@@ -200,7 +198,7 @@ export function Sidebar({
                 <div>
                     {!isCompact && (
                         <p className="px-2.5 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                            Workspace
+                            {t.workspace}
                         </p>
                     )}
                     <nav className="space-y-0.5" aria-label="Task filters">
@@ -263,16 +261,16 @@ export function Sidebar({
                 <div>
                     {!isCompact && (
                         <p className="px-2.5 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                            Views
+                            {t.views}
                         </p>
                     )}
                     <div className="space-y-0.5">
                         {(
                             [
-                                { id: "list", label: "List", icon: ListTodo, shortcut: "1" },
-                                { id: "kanban", label: "Kanban", icon: Kanban, shortcut: "2" },
-                                { id: "calendar", label: "Calendar", icon: Calendar, shortcut: "3" },
-                                { id: "gantt", label: "Gantt", icon: GanttChartSquare, shortcut: "4" },
+                                { id: "list", label: t.list, icon: ListTodo, shortcut: "1" },
+                                { id: "kanban", label: t.kanban, icon: Kanban, shortcut: "2" },
+                                { id: "calendar", label: t.calendar, icon: Calendar, shortcut: "3" },
+                                { id: "gantt", label: t.gantt, icon: GanttChartSquare, shortcut: "4" },
                             ] as const
                         ).map((view) => {
                             const Icon = view.icon;
@@ -348,7 +346,7 @@ export function Sidebar({
                                                 : "text-amber-900 dark:text-amber-300"
                                         }`}
                                     >
-                                        {goldieMood === "angry" ? "Angry Goldie" : "Goldie"}
+                                        {goldieMood === "angry" ? t.angryGoldie : t.goldieName}
                                     </p>
                                     <Sparkles className="w-3 h-3 text-amber-500/70 shrink-0" />
                                 </div>
@@ -394,8 +392,8 @@ export function Sidebar({
                 <button
                     type="button"
                     onClick={onLogout}
-                    title="Sign out"
-                    aria-label="Sign out"
+                    title={t.signOut}
+                    aria-label={t.signOut}
                     className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md transition cursor-pointer shrink-0"
                 >
                     <LogOut className="w-4 h-4" />

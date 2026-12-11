@@ -13,6 +13,7 @@ import {
     VolumeX,
     Waves,
 } from "lucide-react";
+import { useI18n } from "../i18n";
 import type { Task } from "../types";
 import type { LayoutView, SmartView } from "./Sidebar";
 
@@ -56,6 +57,7 @@ export function CommandPalette({
     onTogglePond,
     onToggleSound,
 }: CommandPaletteProps) {
+    const { t } = useI18n();
     const [query, setQuery] = useState("");
     const [activeIndex, setActiveIndex] = useState(0);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -75,7 +77,7 @@ export function CommandPalette({
             {
                 id: "action-new-task",
                 group: "Actions",
-                label: "Create a new task",
+                label: t.cmdNewTask,
                 hint: "N",
                 icon: Plus,
                 onSelect: () => {
@@ -86,7 +88,7 @@ export function CommandPalette({
             {
                 id: "action-theme",
                 group: "Actions",
-                label: isDark ? "Switch to Light Mode" : "Switch to Dark Mode",
+                label: isDark ? t.cmdLightMode : t.cmdDarkMode,
                 hint: "Theme",
                 icon: isDark ? Sun : Moon,
                 onSelect: () => {
@@ -97,8 +99,8 @@ export function CommandPalette({
             {
                 id: "action-pond",
                 group: "Actions",
-                label: pondEnabled ? "Hide Aquarium Pond" : "Show Aquarium Pond",
-                hint: "Backdrop",
+                label: pondEnabled ? t.cmdHidePond : t.cmdShowPond,
+                hint: "Pond",
                 icon: Waves,
                 onSelect: () => {
                     onClose();
@@ -108,7 +110,7 @@ export function CommandPalette({
             {
                 id: "action-sound",
                 group: "Actions",
-                label: soundOn ? "Mute Bubble Sounds" : "Enable Bubble Sounds",
+                label: soundOn ? t.cmdMuteSound : t.cmdEnableSound,
                 hint: "Audio",
                 icon: soundOn ? VolumeX : Volume2,
                 onSelect: () => {
@@ -122,7 +124,7 @@ export function CommandPalette({
             {
                 id: "view-list",
                 group: "Views",
-                label: "Switch to List View",
+                label: t.cmdSwitchList,
                 hint: "1",
                 icon: ListTodo,
                 onSelect: () => {
@@ -133,7 +135,7 @@ export function CommandPalette({
             {
                 id: "view-kanban",
                 group: "Views",
-                label: "Switch to Kanban Board",
+                label: t.cmdSwitchKanban,
                 hint: "2",
                 icon: Kanban,
                 onSelect: () => {
@@ -144,7 +146,7 @@ export function CommandPalette({
             {
                 id: "view-calendar",
                 group: "Views",
-                label: "Switch to Calendar View",
+                label: t.cmdSwitchCalendar,
                 hint: "3",
                 icon: Calendar,
                 onSelect: () => {
@@ -155,7 +157,7 @@ export function CommandPalette({
             {
                 id: "view-gantt",
                 group: "Views",
-                label: "Switch to Gantt Timeline",
+                label: t.cmdSwitchGantt,
                 hint: "4",
                 icon: GanttChartSquare,
                 onSelect: () => {
@@ -166,7 +168,7 @@ export function CommandPalette({
             {
                 id: "smart-today",
                 group: "Views",
-                label: "Filter: Today's Tasks",
+                label: t.cmdFilterToday,
                 icon: Sun,
                 onSelect: () => {
                     onSelectView("today");
@@ -176,7 +178,7 @@ export function CommandPalette({
             {
                 id: "smart-completed",
                 group: "Views",
-                label: "Filter: Completed Tasks",
+                label: t.cmdFilterCompleted,
                 icon: CheckCircle2,
                 onSelect: () => {
                     onSelectView("completed");
@@ -223,6 +225,7 @@ export function CommandPalette({
         onTogglePond,
         onToggleSound,
         onToggleTheme,
+        t,
     ]);
 
     useEffect(() => {
@@ -271,7 +274,7 @@ export function CommandPalette({
                         type="text"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search tasks, switch views, or run a command..."
+                        placeholder={t.commandPlaceholder}
                         className="flex-1 bg-transparent text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none"
                     />
                     <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-400 border border-zinc-200 dark:border-zinc-700">
@@ -283,7 +286,7 @@ export function CommandPalette({
                 <div className="max-h-80 overflow-y-auto p-2 space-y-1">
                     {items.length === 0 ? (
                         <div className="py-10 text-center text-xs text-zinc-400">
-                            No matching tasks or commands found.
+                            {t.noCommandMatch}
                         </div>
                     ) : (
                         items.map((item, idx) => {
@@ -296,7 +299,11 @@ export function CommandPalette({
                                 <div key={item.id}>
                                     {showGroupHeader && (
                                         <p className="px-2.5 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                                            {item.group}
+                                            {item.group === "Actions"
+                                                ? t.groupActions
+                                                : item.group === "Views"
+                                                  ? t.groupViews
+                                                  : t.groupTasks}
                                         </p>
                                     )}
                                     <button

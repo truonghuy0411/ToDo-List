@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Coffee, Pause, Play, RotateCcw, Timer } from "lucide-react";
+import { useI18n } from "../i18n";
 import { playFocusChime } from "../utils/sound";
 
 type TimerMode = "focus" | "break";
@@ -20,6 +21,7 @@ interface FocusTimerProps {
 }
 
 export function FocusTimer({ onSessionComplete }: FocusTimerProps) {
+    const { t } = useI18n();
     const [mode, setMode] = useState<TimerMode>("focus");
     const [secondsLeft, setSecondsLeft] = useState(DURATIONS.focus);
     const [running, setRunning] = useState(false);
@@ -65,7 +67,7 @@ export function FocusTimer({ onSessionComplete }: FocusTimerProps) {
                     ) : (
                         <Coffee className="w-3.5 h-3.5 text-emerald-500" />
                     )}
-                    {mode === "focus" ? "Focus" : "Break"}
+                    {mode === "focus" ? t.focus : t.break}
                 </span>
 
                 <div className="inline-flex items-center p-0.5 bg-zinc-200/70 dark:bg-zinc-800 rounded-md text-[10px]">
@@ -107,7 +109,7 @@ export function FocusTimer({ onSessionComplete }: FocusTimerProps) {
                             if (secondsLeft === 0) setSecondsLeft(DURATIONS[mode]);
                             setRunning((r) => !r);
                         }}
-                        aria-label={running ? "Pause timer" : "Start timer"}
+                        aria-label={running ? t.pauseTimer : t.startTimer}
                         className="p-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer"
                     >
                         {running ? (
@@ -119,7 +121,7 @@ export function FocusTimer({ onSessionComplete }: FocusTimerProps) {
                     <button
                         type="button"
                         onClick={handleReset}
-                        aria-label="Reset timer"
+                        aria-label={t.resetTimer}
                         className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition cursor-pointer"
                     >
                         <RotateCcw className="w-3.5 h-3.5" />

@@ -4,6 +4,7 @@ import { apiRequest, clearToken, getToken } from "./api/client";
 import { AuthForm } from "./components/AuthForm";
 import { TaskBoard } from "./components/TaskBoard";
 import { ThemeTransitionOverlay } from "./components/ThemeTransitionOverlay";
+import { I18nProvider } from "./i18n";
 import type { User } from "./types";
 
 export function App() {
@@ -79,7 +80,7 @@ export function App() {
   }
 
   return (
-    <>
+    <I18nProvider>
       {!user ? (
         <AuthForm
           isDark={isDark}
@@ -97,7 +98,7 @@ export function App() {
       {transitionTarget && (
         <ThemeTransitionOverlay targetMode={transitionTarget} />
       )}
-    </>
+    </I18nProvider>
   );
 }
 

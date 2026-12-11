@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Calendar, GripVertical } from "lucide-react";
+import { useI18n } from "../i18n";
 import type { Task, TaskPriority, TaskStatus } from "../types";
 import { formatDateTime, isTaskOverdue } from "../utils/date";
 
@@ -43,6 +44,7 @@ export function KanbanBoard({
     onSelectTask,
     onStatusChange,
 }: KanbanBoardProps) {
+    const { t } = useI18n();
     const [draggedTaskId, setDraggedTaskId] = useState<number | null>(null);
     const [dragOverCol, setDragOverCol] = useState<TaskStatus | null>(null);
 
@@ -88,7 +90,11 @@ export function KanbanBoard({
                             <div className="flex items-center gap-2">
                                 <span className={`w-2 h-2 rounded-full ${col.accent}`} />
                                 <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
-                                    {col.title}
+                                    {col.id === "todo"
+                                        ? t.statusTodo
+                                        : col.id === "in_progress"
+                                          ? t.statusInProgress
+                                          : t.statusDone}
                                 </h2>
                             </div>
                             <span className="text-xs font-medium text-zinc-400 dark:text-zinc-400 bg-white dark:bg-zinc-800 px-2 py-0.5 rounded-full border border-zinc-200/70 dark:border-zinc-700">
@@ -100,7 +106,7 @@ export function KanbanBoard({
                         <div className="space-y-2.5">
                             {colTasks.length === 0 ? (
                                 <div className="border border-dashed border-zinc-300/70 dark:border-zinc-700/70 rounded-lg py-10 text-center text-xs text-zinc-400 dark:text-zinc-500">
-                                    Drop a task here
+                                    {t.dropTaskHere}
                                 </div>
                             ) : (
                                 colTasks.map((task) => {

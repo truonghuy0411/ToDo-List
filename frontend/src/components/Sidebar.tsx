@@ -4,7 +4,6 @@ import {
     Calendar,
     CalendarClock,
     CheckCircle2,
-    Fish,
     GanttChartSquare,
     Inbox,
     Kanban,
@@ -143,12 +142,10 @@ export function Sidebar({
                     isCompact ? "justify-center px-2" : "justify-between px-4"
                 }`}
             >
-                <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
-                        <Fish className="w-4 h-4" />
-                    </div>
+                <div className="flex items-center gap-1.5 min-w-0">
+                    <GoldieMascot mood={goldieMood} size="xs" />
                     {!isCompact && (
-                        <span className="font-semibold text-sm tracking-tight text-zinc-900 dark:text-zinc-100 truncate">
+                        <span className="font-bold text-sm tracking-tight text-zinc-900 dark:text-zinc-100 truncate">
                             GoldieDo
                         </span>
                     )}

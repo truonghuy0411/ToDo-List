@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Eye, EyeOff, Fish, Loader2, Moon, Sun } from "lucide-react";
+import { Eye, EyeOff, Loader2, Moon, Sun } from "lucide-react";
 import { apiRequest, setToken } from "../api/client";
 import { useI18n } from "../i18n";
 import type { User } from "../types";
@@ -174,16 +174,11 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
             </div>
 
             <div className="relative z-10 w-full max-w-sm">
-                {/* Brand header with animated Goldie */}
+                {/* Brand header with animated Goldie as logo */}
                 <div className="flex flex-col items-center mb-6">
-                    <div className="mb-1">
-                        <GoldieMascot mood={error ? "angry" : "happy"} size="md" />
-                    </div>
                     <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-sm shadow-amber-500/25">
-                            <Fish className="w-4 h-4" />
-                        </div>
-                        <span className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+                        <GoldieMascot mood={error ? "angry" : "happy"} size="sm" />
+                        <span className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
                             GoldieDo
                         </span>
                     </div>

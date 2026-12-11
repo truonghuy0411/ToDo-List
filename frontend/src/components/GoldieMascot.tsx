@@ -2,12 +2,17 @@ export type GoldieMood = "happy" | "focused" | "angry";
 
 interface GoldieMascotProps {
     mood: GoldieMood;
-    size?: "sm" | "md";
+    size?: "xs" | "sm" | "md";
 }
 
 export function GoldieMascot({ mood, size = "sm" }: GoldieMascotProps) {
     const isAngry = mood === "angry";
-    const dimensions = size === "sm" ? "w-14 h-12" : "w-20 h-16";
+    const dimensions =
+        size === "xs"
+            ? "w-10 h-8"
+            : size === "sm"
+              ? "w-14 h-12"
+              : "w-20 h-16";
 
     const bodyFill = isAngry ? "#ef4444" : "#f59e0b";
     const bellyFill = isAngry ? "#fca5a5" : "#fde68a";

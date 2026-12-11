@@ -8,9 +8,15 @@ import documentRouter from "./routes/documents";
 import attachmentRouter from "./routes/attachments";
 import pool from "./database";
 import authRouter from "./routes/auth";
+import { createRateLimiter, securityHeaders } from "./middleware/security";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Trust Render / reverse-proxy headers so req.ip reflects the real client IP
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+app.use(securityHeaders);
 
 const allowedOrigins = (process.env.CORS_ORIGIN || "")
     .split(",")
@@ -34,8 +40,20 @@ app.use(
 
 app.use(express.json({ limit: "1mb" }));
 
-app.use("/api/auth", authRouter);
-app.use("/api/tasks", taskRouter);
+const authRateLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 25,
+    message: "Too many authentication attempts. Please try again in a few minutes.",
+});
+
+const apiRateLimiter = createRateLimiter({
+    windowMs: 60 * 1000, // 1 minute
+    max: 180,
+    message: "Too many requests. Please slow down a little.",
+});
+
+app.use("/api/auth", authRateLimiter, authRouter);
+app.use("/api/tasks", apiRateLimiter, taskRouter);
 app.use("/api/tasks/:id/comments", commentRouter);
 app.use("/api/tasks/:id/assignees", assigneeRouter);
 app.use("/api/tasks/:id/document", documentRouter);

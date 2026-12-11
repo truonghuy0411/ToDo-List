@@ -61,7 +61,7 @@ export function GanttView({ tasks, onSelectTask }: GanttViewProps) {
 
     return (
         <div className="space-y-4">
-            <div className="bg-white/90 dark:bg-zinc-900/90 backdrop-blur-[2px] border border-zinc-200/80 dark:border-zinc-800 rounded-xl shadow-xs overflow-hidden">
+            <div className="bg-white/80 dark:bg-zinc-900/75 backdrop-blur-md border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl shadow-sm overflow-hidden">
                 {/* Toolbar */}
                 <div className="px-4 py-3 border-b border-zinc-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -96,7 +96,7 @@ export function GanttView({ tasks, onSelectTask }: GanttViewProps) {
                                     new Date(todayStart.getTime() - 2 * MS_PER_DAY)
                                 )
                             }
-                            className="px-2.5 py-1 text-xs font-medium text-zinc-600 bg-zinc-100 hover:bg-zinc-200/70 rounded-md transition cursor-pointer"
+                            className="px-2.5 py-1 text-xs font-medium text-zinc-600 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200/70 dark:hover:bg-zinc-700 rounded-md transition cursor-pointer"
                         >
                             Today
                         </button>
@@ -108,7 +108,7 @@ export function GanttView({ tasks, onSelectTask }: GanttViewProps) {
                                 )
                             }
                             aria-label="Previous week"
-                            className="p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition cursor-pointer"
+                            className="p-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md transition cursor-pointer"
                         >
                             <ChevronLeft className="w-4 h-4" />
                         </button>
@@ -120,7 +120,7 @@ export function GanttView({ tasks, onSelectTask }: GanttViewProps) {
                                 )
                             }
                             aria-label="Next week"
-                            className="p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition cursor-pointer"
+                            className="p-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md transition cursor-pointer"
                         >
                             <ChevronRight className="w-4 h-4" />
                         </button>

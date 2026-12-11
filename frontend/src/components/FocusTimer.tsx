@@ -15,7 +15,11 @@ function formatClock(totalSeconds: number): string {
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-export function FocusTimer() {
+interface FocusTimerProps {
+    onSessionComplete?: (mode: TimerMode) => void;
+}
+
+export function FocusTimer({ onSessionComplete }: FocusTimerProps) {
     const [mode, setMode] = useState<TimerMode>("focus");
     const [secondsLeft, setSecondsLeft] = useState(DURATIONS.focus);
     const [running, setRunning] = useState(false);
@@ -28,6 +32,7 @@ export function FocusTimer() {
                 if (prev <= 1) {
                     setRunning(false);
                     playFocusChime();
+                    onSessionComplete?.(mode);
                     return 0;
                 }
                 return prev - 1;
@@ -35,7 +40,7 @@ export function FocusTimer() {
         }, 1000);
 
         return () => window.clearInterval(id);
-    }, [running]);
+    }, [running, mode, onSessionComplete]);
 
     function switchMode(nextMode: TimerMode) {
         setRunning(false);

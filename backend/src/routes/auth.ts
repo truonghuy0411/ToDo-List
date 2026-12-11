@@ -18,6 +18,21 @@ router.post("/register", async (req: Request, res: Response) => {
         const normalizedEmail = String(email).trim().toLowerCase();
         const trimmedUsername = String(username).trim();
 
+        if (trimmedUsername.length < 2) {
+            res.status(400).json({ error: "Username must be at least 2 characters" });
+            return;
+        }
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            res.status(400).json({ error: "Please enter a valid email address" });
+            return;
+        }
+
+        if (String(password).length < 6) {
+            res.status(400).json({ error: "Password must be at least 6 characters" });
+            return;
+        }
+
         const existingUser = await pool.query(
             "SELECT id FROM users WHERE email = $1",
             [normalizedEmail]

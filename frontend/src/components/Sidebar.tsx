@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import {
     AlertCircle,
     Calendar,
@@ -9,9 +10,14 @@ import {
     Kanban,
     ListTodo,
     LogOut,
+    PanelLeftClose,
+    PanelLeftOpen,
+    Sparkles,
     Sun,
+    X,
 } from "lucide-react";
 import type { User } from "../types";
+import { playBubblePop } from "../utils/sound";
 import { FocusTimer } from "./FocusTimer";
 import { GoldieMascot, type GoldieMood } from "./GoldieMascot";
 
@@ -26,13 +32,27 @@ export interface SmartViewCounts {
     completed: number;
 }
 
+const GOLDIE_QUIPS = [
+    "Blub blub! One small task at a time.",
+    "You've got this! Goldie believes in you.",
+    "Keep swimming — momentum beats perfection!",
+    "Take a sip of water and crush the next task!",
+    "Goldie sends lucky bubbles your way!",
+    "Short focus sprints make big goals tiny.",
+];
+
 interface SidebarProps {
     user: User;
     activeView: SmartView;
     layoutView: LayoutView;
     counts: SmartViewCounts;
+    collapsed: boolean;
+    mobileOpen: boolean;
+    onToggleCollapse: () => void;
+    onCloseMobile: () => void;
     onSelectView: (view: SmartView) => void;
     onSelectLayout: (layout: LayoutView) => void;
+    onFocusComplete: (mode: "focus" | "break") => void;
     onLogout: () => void;
 }
 
@@ -41,10 +61,44 @@ export function Sidebar({
     activeView,
     layoutView,
     counts,
+    collapsed,
+    mobileOpen,
+    onToggleCollapse,
+    onCloseMobile,
     onSelectView,
     onSelectLayout,
+    onFocusComplete,
     onLogout,
 }: SidebarProps) {
+    const [customQuip, setCustomQuip] = useState<string | null>(null);
+    const [goldieBoop, setGoldieBoop] = useState(false);
+    const quipIndexRef = useRef(0);
+    const quipTimerRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (quipTimerRef.current !== null) {
+                window.clearTimeout(quipTimerRef.current);
+            }
+        };
+    }, []);
+
+    function handlePokeGoldie() {
+        playBubblePop();
+        setGoldieBoop(true);
+        const nextQuip = GOLDIE_QUIPS[quipIndexRef.current % GOLDIE_QUIPS.length];
+        quipIndexRef.current += 1;
+        setCustomQuip(nextQuip);
+
+        window.setTimeout(() => setGoldieBoop(false), 420);
+        if (quipTimerRef.current !== null) {
+            window.clearTimeout(quipTimerRef.current);
+        }
+        quipTimerRef.current = window.setTimeout(() => {
+            setCustomQuip(null);
+        }, 4200);
+    }
+
     const navItems: {
         id: SmartView;
         label: string;
@@ -68,7 +122,7 @@ export function Sidebar({
     const goldieMood: GoldieMood =
         counts.overdue > 0 ? "angry" : counts.today > 0 ? "focused" : "happy";
 
-    const goldieMessage =
+    const defaultGoldieMessage =
         counts.overdue > 0
             ? `Grr! ${counts.overdue} overdue ${counts.overdue === 1 ? "task" : "tasks"} waiting!`
             : counts.today > 0
@@ -77,25 +131,79 @@ export function Sidebar({
                 ? "Fresh bowl! Add your first task."
                 : "All caught up! Goldie is swimming happy.";
 
-    return (
-        <aside className="relative z-20 w-60 shrink-0 bg-white/95 dark:bg-zinc-950/95 border-r border-zinc-200/80 dark:border-zinc-800/80 flex flex-col h-screen select-none backdrop-blur-sm">
-            {/* Clean brand header */}
-            <div className="h-14 px-4 flex items-center gap-2.5 border-b border-zinc-100 dark:border-zinc-800/80">
-                <div className="w-7 h-7 rounded-md bg-amber-500 text-white flex items-center justify-center shadow-xs">
-                    <Fish className="w-4 h-4" />
+    const goldieMessage = customQuip ?? defaultGoldieMessage;
+
+    const sidebarContent = (isCompact: boolean) => (
+        <aside
+            className={`relative z-30 shrink-0 bg-white/90 dark:bg-zinc-950/90 border-r border-zinc-200/80 dark:border-zinc-800/80 flex flex-col h-screen select-none backdrop-blur-md transition-[width] duration-200 ease-out ${
+                isCompact ? "w-[72px]" : "w-60"
+            }`}
+        >
+            {/* Brand header */}
+            <div
+                className={`h-14 border-b border-zinc-100 dark:border-zinc-800/80 flex items-center ${
+                    isCompact ? "justify-center px-2" : "justify-between px-4"
+                }`}
+            >
+                <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
+                        <Fish className="w-4 h-4" />
+                    </div>
+                    {!isCompact && (
+                        <span className="font-semibold text-sm tracking-tight text-zinc-900 dark:text-zinc-100 truncate">
+                            GoldieDo
+                        </span>
+                    )}
                 </div>
-                <span className="font-semibold text-sm tracking-tight text-zinc-900 dark:text-zinc-100">
-                    GoldieDo
-                </span>
+
+                {/* Desktop collapse button */}
+                {!isCompact && (
+                    <button
+                        type="button"
+                        onClick={onToggleCollapse}
+                        title="Collapse sidebar"
+                        aria-label="Collapse sidebar"
+                        className="hidden lg:inline-flex p-1.5 rounded-md text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                    >
+                        <PanelLeftClose className="w-4 h-4" />
+                    </button>
+                )}
+
+                {/* Mobile close button */}
+                <button
+                    type="button"
+                    onClick={onCloseMobile}
+                    aria-label="Close navigation"
+                    className="lg:hidden p-1.5 rounded-md text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                >
+                    <X className="w-4 h-4" />
+                </button>
             </div>
 
+            {/* Expand button when collapsed on desktop */}
+            {isCompact && (
+                <div className="hidden lg:flex justify-center pt-2.5">
+                    <button
+                        type="button"
+                        onClick={onToggleCollapse}
+                        title="Expand sidebar"
+                        aria-label="Expand sidebar"
+                        className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                    >
+                        <PanelLeftOpen className="w-4 h-4" />
+                    </button>
+                </div>
+            )}
+
             {/* Navigation */}
-            <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+            <div className={`flex-1 overflow-y-auto py-4 space-y-5 ${isCompact ? "px-2" : "px-3"}`}>
                 <div>
-                    <p className="px-2.5 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                        Workspace
-                    </p>
-                    <nav className="space-y-0.5">
+                    {!isCompact && (
+                        <p className="px-2.5 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                            Workspace
+                        </p>
+                    )}
+                    <nav className="space-y-0.5" aria-label="Task filters">
                         {navItems.map((item) => {
                             const Icon = item.icon;
                             const isActive = activeView === item.id;
@@ -103,8 +211,16 @@ export function Sidebar({
                                 <button
                                     key={item.id}
                                     type="button"
-                                    onClick={() => onSelectView(item.id)}
-                                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm transition cursor-pointer ${
+                                    title={isCompact ? `${item.label} (${item.count})` : undefined}
+                                    onClick={() => {
+                                        onSelectView(item.id);
+                                        onCloseMobile();
+                                    }}
+                                    className={`w-full flex items-center rounded-lg text-sm transition cursor-pointer ${
+                                        isCompact
+                                            ? "justify-center py-2 relative"
+                                            : "justify-between px-2.5 py-1.5"
+                                    } ${
                                         isActive
                                             ? "bg-zinc-100 dark:bg-zinc-800/90 text-zinc-900 dark:text-zinc-100 font-medium"
                                             : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900 hover:text-zinc-900 dark:hover:text-zinc-100"
@@ -120,17 +236,23 @@ export function Sidebar({
                                                       : "text-zinc-400 dark:text-zinc-500"
                                             }`}
                                         />
-                                        {item.label}
+                                        {!isCompact && item.label}
                                     </span>
-                                    <span
-                                        className={`text-xs px-1.5 py-0.5 rounded-md ${
-                                            item.danger
-                                                ? "bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 font-medium"
-                                                : "text-zinc-400 dark:text-zinc-500"
-                                        }`}
-                                    >
-                                        {item.count}
-                                    </span>
+                                    {!isCompact ? (
+                                        <span
+                                            className={`text-xs px-1.5 py-0.5 rounded-md ${
+                                                item.danger
+                                                    ? "bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 font-medium"
+                                                    : "text-zinc-400 dark:text-zinc-500"
+                                            }`}
+                                        >
+                                            {item.count}
+                                        </span>
+                                    ) : (
+                                        item.danger && (
+                                            <span className="absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-rose-500" />
+                                        )
+                                    )}
                                 </button>
                             );
                         })}
@@ -139,9 +261,11 @@ export function Sidebar({
 
                 {/* Layout switcher */}
                 <div>
-                    <p className="px-2.5 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                        Views
-                    </p>
+                    {!isCompact && (
+                        <p className="px-2.5 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                            Views
+                        </p>
+                    )}
                     <div className="space-y-0.5">
                         {(
                             [
@@ -158,8 +282,14 @@ export function Sidebar({
                                 <button
                                     key={view.id}
                                     type="button"
-                                    onClick={() => onSelectLayout(view.id)}
-                                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm transition cursor-pointer ${
+                                    title={isCompact ? `${view.label} (${view.shortcut})` : undefined}
+                                    onClick={() => {
+                                        onSelectLayout(view.id);
+                                        onCloseMobile();
+                                    }}
+                                    className={`w-full flex items-center rounded-lg text-sm transition cursor-pointer ${
+                                        isCompact ? "justify-center py-2" : "justify-between px-2.5 py-1.5"
+                                    } ${
                                         isActive
                                             ? "bg-zinc-100 dark:bg-zinc-800/90 text-zinc-900 dark:text-zinc-100 font-medium"
                                             : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900 hover:text-zinc-900 dark:hover:text-zinc-100"
@@ -173,70 +303,93 @@ export function Sidebar({
                                                     : "text-zinc-400 dark:text-zinc-500"
                                             }`}
                                         />
-                                        {view.label}
+                                        {!isCompact && view.label}
                                     </span>
-                                    <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 border border-zinc-200/70 dark:border-zinc-700/70">
-                                        {view.shortcut}
-                                    </kbd>
+                                    {!isCompact && (
+                                        <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 border border-zinc-200/70 dark:border-zinc-700/70">
+                                            {view.shortcut}
+                                        </kbd>
+                                    )}
                                 </button>
                             );
                         })}
                     </div>
                 </div>
 
-                {/* Mini Pomodoro Focus Timer */}
-                <FocusTimer />
+                {/* Mini Pomodoro Focus Timer (expanded only) */}
+                {!isCompact && <FocusTimer onSessionComplete={onFocusComplete} />}
             </div>
 
-            {/* Animated Goldie assistant card */}
-            <div className="px-3 pb-3">
-                <div
-                    className={`p-2.5 rounded-xl border transition-colors ${
+            {/* Interactive Goldie assistant card */}
+            <div className={isCompact ? "px-2 pb-3 flex justify-center" : "px-3 pb-3"}>
+                <button
+                    type="button"
+                    onClick={handlePokeGoldie}
+                    title="Click Goldie for a pep talk!"
+                    className={`w-full text-left rounded-xl border transition-all cursor-pointer active:scale-[0.98] ${
+                        isCompact ? "p-1.5 flex items-center justify-center" : "p-2.5"
+                    } ${
                         goldieMood === "angry"
-                            ? "bg-rose-50/85 dark:bg-rose-950/40 border-rose-200/80 dark:border-rose-800/60"
-                            : "bg-amber-50/70 dark:bg-amber-950/30 border-amber-200/60 dark:border-amber-800/50"
+                            ? "bg-rose-50/85 dark:bg-rose-950/40 border-rose-200/80 dark:border-rose-800/60 hover:border-rose-300 dark:hover:border-rose-700"
+                            : "bg-amber-50/75 dark:bg-amber-950/30 border-amber-200/60 dark:border-amber-800/50 hover:border-amber-300 dark:hover:border-amber-700"
                     }`}
                 >
-                    <div className="flex items-center gap-2">
-                        <GoldieMascot mood={goldieMood} size="sm" />
-                        <div className="min-w-0">
-                            <p
-                                className={`text-xs font-semibold ${
-                                    goldieMood === "angry"
-                                        ? "text-rose-800 dark:text-rose-300"
-                                        : "text-amber-900 dark:text-amber-300"
-                                }`}
-                            >
-                                {goldieMood === "angry" ? "Angry Goldie" : "Goldie"}
-                            </p>
-                            <p
-                                className={`text-[11px] leading-snug mt-0.5 ${
-                                    goldieMood === "angry"
-                                        ? "text-rose-700/90 dark:text-rose-300/80"
-                                        : "text-amber-800/80 dark:text-amber-200/75"
-                                }`}
-                            >
-                                {goldieMessage}
-                            </p>
+                    <div className={`flex items-center ${isCompact ? "justify-center" : "gap-2"}`}>
+                        <div className={goldieBoop ? "animate-goldie-boop" : ""}>
+                            <GoldieMascot mood={goldieMood} size="sm" />
                         </div>
+                        {!isCompact && (
+                            <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-1">
+                                    <p
+                                        className={`text-xs font-semibold ${
+                                            goldieMood === "angry"
+                                                ? "text-rose-800 dark:text-rose-300"
+                                                : "text-amber-900 dark:text-amber-300"
+                                        }`}
+                                    >
+                                        {goldieMood === "angry" ? "Angry Goldie" : "Goldie"}
+                                    </p>
+                                    <Sparkles className="w-3 h-3 text-amber-500/70 shrink-0" />
+                                </div>
+                                <p
+                                    className={`text-[11px] leading-snug mt-0.5 ${
+                                        goldieMood === "angry"
+                                            ? "text-rose-700/90 dark:text-rose-300/80"
+                                            : "text-amber-800/80 dark:text-amber-200/75"
+                                    }`}
+                                >
+                                    {goldieMessage}
+                                </p>
+                            </div>
+                        )}
                     </div>
-                </div>
+                </button>
             </div>
 
             {/* User footer */}
-            <div className="px-3 py-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between gap-2">
+            <div
+                className={`border-t border-zinc-100 dark:border-zinc-800/80 flex items-center ${
+                    isCompact ? "flex-col gap-2 py-3 px-2" : "justify-between gap-2 px-3 py-3"
+                }`}
+            >
                 <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-full bg-zinc-900 dark:bg-amber-500 text-white text-xs font-medium flex items-center justify-center shrink-0 uppercase">
+                    <div
+                        title={`${user.username} (${user.email})`}
+                        className="w-7 h-7 rounded-full bg-zinc-900 dark:bg-amber-500 text-white text-xs font-medium flex items-center justify-center shrink-0 uppercase"
+                    >
                         {user.username.charAt(0)}
                     </div>
-                    <div className="min-w-0">
-                        <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                            {user.username}
-                        </p>
-                        <p className="text-[11px] text-zinc-400 dark:text-zinc-500 truncate">
-                            {user.email}
-                        </p>
-                    </div>
+                    {!isCompact && (
+                        <div className="min-w-0">
+                            <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                {user.username}
+                            </p>
+                            <p className="text-[11px] text-zinc-400 dark:text-zinc-500 truncate">
+                                {user.email}
+                            </p>
+                        </div>
+                    )}
                 </div>
                 <button
                     type="button"
@@ -249,5 +402,25 @@ export function Sidebar({
                 </button>
             </div>
         </aside>
+    );
+
+    return (
+        <>
+            {/* Desktop sidebar */}
+            <div className="hidden lg:block">{sidebarContent(collapsed)}</div>
+
+            {/* Mobile slide-over drawer */}
+            {mobileOpen && (
+                <div className="fixed inset-0 z-40 flex lg:hidden">
+                    <div
+                        onClick={onCloseMobile}
+                        className="fixed inset-0 bg-zinc-950/40 backdrop-blur-[2px] animate-fade-in"
+                    />
+                    <div className="relative z-10 animate-slide-in-left">
+                        {sidebarContent(false)}
+                    </div>
+                </div>
+            )}
+        </>
     );
 }

@@ -11,7 +11,7 @@ interface CalendarViewProps {
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const PRIORITY_DOTS: Record<TaskPriority, string> = {
-    low: "bg-zinc-400",
+    low: "bg-sky-500",
     medium: "bg-amber-500",
     high: "bg-rose-500",
 };
@@ -84,7 +84,7 @@ export function CalendarView({ tasks, onSelectTask }: CalendarViewProps) {
     return (
         <div className="space-y-4">
             {/* Month navigation header */}
-            <div className="bg-white/90 dark:bg-zinc-900/90 backdrop-blur-[2px] border border-zinc-200/80 dark:border-zinc-800 rounded-xl shadow-xs overflow-hidden">
+            <div className="bg-white/80 dark:bg-zinc-900/75 backdrop-blur-md border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl shadow-sm overflow-hidden">
                 <div className="px-4 py-3 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
                     <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                         {monthLabel}
@@ -107,7 +107,7 @@ export function CalendarView({ tasks, onSelectTask }: CalendarViewProps) {
                                 setCurrentMonth(new Date(year, month - 1, 1))
                             }
                             aria-label="Previous month"
-                            className="p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition cursor-pointer"
+                            className="p-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md transition cursor-pointer"
                         >
                             <ChevronLeft className="w-4 h-4" />
                         </button>
@@ -117,7 +117,7 @@ export function CalendarView({ tasks, onSelectTask }: CalendarViewProps) {
                                 setCurrentMonth(new Date(year, month + 1, 1))
                             }
                             aria-label="Next month"
-                            className="p-1.5 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition cursor-pointer"
+                            className="p-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md transition cursor-pointer"
                         >
                             <ChevronRight className="w-4 h-4" />
                         </button>
@@ -205,7 +205,7 @@ export function CalendarView({ tasks, onSelectTask }: CalendarViewProps) {
 
             {/* Unscheduled tasks tray */}
             {unscheduledTasks.length > 0 && (
-                <div className="bg-white/90 dark:bg-zinc-900/90 backdrop-blur-[2px] border border-zinc-200/80 dark:border-zinc-800 rounded-xl p-4 shadow-xs space-y-2.5">
+                <div className="bg-white/80 dark:bg-zinc-900/75 backdrop-blur-md border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-4 shadow-xs space-y-2.5">
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                         No deadline ({unscheduledTasks.length})
                     </h3>

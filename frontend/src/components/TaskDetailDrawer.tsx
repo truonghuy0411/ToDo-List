@@ -100,13 +100,13 @@ export function TaskDetailDrawer({
     }
 
     return (
-        <div className="fixed inset-0 z-30 flex justify-end">
+        <div className="fixed inset-0 z-40 flex justify-end">
             <div
                 onClick={onClose}
-                className="fixed inset-0 bg-zinc-900/20 backdrop-blur-[1px]"
+                className="fixed inset-0 bg-zinc-950/25 backdrop-blur-[2px] animate-fade-in"
             />
 
-            <div className="relative z-10 w-full max-w-lg bg-white dark:bg-zinc-950 border-l border-zinc-200 dark:border-zinc-800 h-full flex flex-col shadow-xl">
+            <div className="relative z-10 w-full max-w-lg bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl border-l border-zinc-200/90 dark:border-zinc-800 h-full flex flex-col shadow-2xl animate-slide-in-right">
                 <div className="px-6 py-3.5 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-3">
                     <div className="inline-flex items-center p-0.5 bg-zinc-100 dark:bg-zinc-900 rounded-lg">
                         <button

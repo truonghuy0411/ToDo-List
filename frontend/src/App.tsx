@@ -72,24 +72,28 @@ export function App() {
 
   if (checkingAuth) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-zinc-50">
-        <Loader2 className="w-5 h-5 animate-spin text-zinc-400" />
+      <div className="min-h-screen flex items-center justify-center workspace-bg">
+        <Loader2 className="w-5 h-5 animate-spin text-amber-500" />
       </div>
     );
   }
 
-  if (!user) {
-    return <AuthForm onAuthSuccess={(loggedInUser) => setUser(loggedInUser)} />;
-  }
-
   return (
     <>
-      <TaskBoard
-        user={user}
-        isDark={isDark}
-        onToggleTheme={handleToggleTheme}
-        onLogout={handleLogout}
-      />
+      {!user ? (
+        <AuthForm
+          isDark={isDark}
+          onToggleTheme={handleToggleTheme}
+          onAuthSuccess={(loggedInUser) => setUser(loggedInUser)}
+        />
+      ) : (
+        <TaskBoard
+          user={user}
+          isDark={isDark}
+          onToggleTheme={handleToggleTheme}
+          onLogout={handleLogout}
+        />
+      )}
       {transitionTarget && (
         <ThemeTransitionOverlay targetMode={transitionTarget} />
       )}

@@ -1,17 +1,22 @@
 import { useState, type FormEvent } from "react";
-import { Fish, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Fish, Loader2, Moon, Sun } from "lucide-react";
 import { apiRequest, setToken } from "../api/client";
 import type { User } from "../types";
+import { AmbientGoldfishBg } from "./AmbientGoldfishBg";
+import { GoldieMascot } from "./GoldieMascot";
 
 interface AuthFormProps {
+    isDark: boolean;
+    onToggleTheme: () => void;
     onAuthSuccess: (user: User) => void;
 }
 
-export function AuthForm({ onAuthSuccess }: AuthFormProps) {
+export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps) {
     const [mode, setMode] = useState<"login" | "register">("login");
     const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
 
@@ -43,31 +48,58 @@ export function AuthForm({ onAuthSuccess }: AuthFormProps) {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 workspace-bg">
-            <div className="w-full max-w-sm">
-                <div className="flex items-center gap-2.5 mb-8 justify-center">
-                    <div className="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center">
-                        <Fish className="w-4 h-4" />
+        <div className="relative min-h-screen flex items-center justify-center px-4 py-10 workspace-bg overflow-hidden">
+            {/* Live aquarium background */}
+            <AmbientGoldfishBg />
+
+            {/* Top-right theme toggle */}
+            <button
+                type="button"
+                onClick={onToggleTheme}
+                title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+                className="fixed top-5 right-5 z-20 p-2.5 rounded-full bg-white/85 dark:bg-zinc-900/85 border border-zinc-200/80 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 shadow-sm backdrop-blur-md transition cursor-pointer"
+            >
+                {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <div className="relative z-10 w-full max-w-sm">
+                {/* Brand header with animated Goldie */}
+                <div className="flex flex-col items-center mb-6">
+                    <div className="mb-1">
+                        <GoldieMascot mood={error ? "angry" : "happy"} size="md" />
                     </div>
-                    <span className="text-lg font-semibold tracking-tight text-zinc-900">
-                        GoldieDo
-                    </span>
+                    <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-sm shadow-amber-500/25">
+                            <Fish className="w-4 h-4" />
+                        </div>
+                        <span className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+                            GoldieDo
+                        </span>
+                    </div>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                        Your cheerful goldfish task companion
+                    </p>
                 </div>
 
-                <div className="bg-white border border-zinc-200/80 rounded-xl p-6 shadow-xs">
-                    <div className="mb-6">
-                        <h1 className="text-lg font-semibold text-zinc-900">
-                            {mode === "login" ? "Sign in to your account" : "Create an account"}
+                {/* Glassmorphism auth card */}
+                <div className="bg-white/85 dark:bg-zinc-900/85 backdrop-blur-xl border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-6 shadow-xl shadow-zinc-900/5 dark:shadow-black/30">
+                    <div className="mb-5">
+                        <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+                            {mode === "login" ? "Welcome back" : "Create your pond"}
                         </h1>
-                        <p className="text-sm text-zinc-500 mt-1">
+                        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
                             {mode === "login"
-                                ? "Enter your credentials to manage your tasks."
-                                : "Get started with your personal workspace."}
+                                ? "Sign in to swim through today's tasks."
+                                : "Set up your personal GoldieDo workspace."}
                         </p>
                     </div>
 
                     {error && (
-                        <div className="mb-4 px-3 py-2.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
+                        <div
+                            role="alert"
+                            className="mb-4 px-3.5 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-sm text-rose-700 dark:text-rose-300"
+                        >
                             {error}
                         </div>
                     )}
@@ -75,60 +107,89 @@ export function AuthForm({ onAuthSuccess }: AuthFormProps) {
                     <form onSubmit={handleSubmit} className="space-y-4">
                         {mode === "register" && (
                             <div>
-                                <label className="block text-xs font-medium text-zinc-700 mb-1.5">
+                                <label
+                                    htmlFor="auth-username"
+                                    className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5"
+                                >
                                     Username
                                 </label>
                                 <input
+                                    id="auth-username"
                                     type="text"
                                     required
+                                    autoComplete="username"
                                     value={username}
                                     onChange={(e) => setUsername(e.target.value)}
                                     placeholder="truonghuy"
-                                    className="w-full px-3 py-2 text-sm bg-white border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-900 transition"
+                                    className="w-full px-3.5 py-2.5 text-sm bg-white/90 dark:bg-zinc-950/80 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 border border-zinc-200 dark:border-zinc-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 transition"
                                 />
                             </div>
                         )}
 
                         <div>
-                            <label className="block text-xs font-medium text-zinc-700 mb-1.5">
+                            <label
+                                htmlFor="auth-email"
+                                className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5"
+                            >
                                 Email
                             </label>
                             <input
+                                id="auth-email"
                                 type="email"
                                 required
+                                autoComplete="email"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 placeholder="name@example.com"
-                                className="w-full px-3 py-2 text-sm bg-white border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-900 transition"
+                                className="w-full px-3.5 py-2.5 text-sm bg-white/90 dark:bg-zinc-950/80 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 border border-zinc-200 dark:border-zinc-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 transition"
                             />
                         </div>
 
                         <div>
-                            <label className="block text-xs font-medium text-zinc-700 mb-1.5">
+                            <label
+                                htmlFor="auth-password"
+                                className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5"
+                            >
                                 Password
                             </label>
-                            <input
-                                type="password"
-                                required
-                                minLength={6}
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder="••••••••"
-                                className="w-full px-3 py-2 text-sm bg-white border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-900 transition"
-                            />
+                            <div className="relative">
+                                <input
+                                    id="auth-password"
+                                    type={showPassword ? "text" : "password"}
+                                    required
+                                    minLength={6}
+                                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    placeholder="••••••••"
+                                    className="w-full pl-3.5 pr-10 py-2.5 text-sm bg-white/90 dark:bg-zinc-950/80 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 border border-zinc-200 dark:border-zinc-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 transition"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword((prev) => !prev)}
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 rounded-md transition cursor-pointer"
+                                >
+                                    {showPassword ? (
+                                        <EyeOff className="w-4 h-4" />
+                                    ) : (
+                                        <Eye className="w-4 h-4" />
+                                    )}
+                                </button>
+                            </div>
                         </div>
 
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full py-2.5 px-4 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white text-sm font-medium rounded-lg transition flex items-center justify-center gap-2 cursor-pointer"
+                            className="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-600 active:scale-[0.99] disabled:opacity-50 text-white text-sm font-semibold rounded-xl shadow-sm shadow-amber-500/25 transition flex items-center justify-center gap-2 cursor-pointer"
                         >
                             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                             {mode === "login" ? "Sign in" : "Create account"}
                         </button>
                     </form>
 
-                    <div className="mt-5 pt-5 border-t border-zinc-100 text-center text-sm text-zinc-500">
+                    <div className="mt-5 pt-4 border-t border-zinc-200/70 dark:border-zinc-800 text-center text-sm text-zinc-500 dark:text-zinc-400">
                         {mode === "login" ? (
                             <>
                                 Don&apos;t have an account?{" "}
@@ -138,7 +199,7 @@ export function AuthForm({ onAuthSuccess }: AuthFormProps) {
                                         setMode("register");
                                         setError(null);
                                     }}
-                                    className="font-medium text-zinc-900 hover:underline cursor-pointer"
+                                    className="font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
                                 >
                                     Sign up
                                 </button>
@@ -152,7 +213,7 @@ export function AuthForm({ onAuthSuccess }: AuthFormProps) {
                                         setMode("login");
                                         setError(null);
                                     }}
-                                    className="font-medium text-zinc-900 hover:underline cursor-pointer"
+                                    className="font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
                                 >
                                     Sign in
                                 </button>

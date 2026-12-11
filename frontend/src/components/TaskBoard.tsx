@@ -4,8 +4,10 @@ import {
     Calendar,
     Check,
     Clock,
+    Command,
     Keyboard,
     Loader2,
+    Menu,
     Moon,
     Plus,
     Search,
@@ -34,12 +36,15 @@ import {
 } from "../utils/sound";
 import { AmbientGoldfishBg } from "./AmbientGoldfishBg";
 import { CalendarView } from "./CalendarView";
+import { CelebrationBubbles } from "./CelebrationBubbles";
+import { CommandPalette } from "./CommandPalette";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { EmptyState } from "./EmptyState";
 import { GanttView } from "./GanttView";
-import { GoldieMascot } from "./GoldieMascot";
 import { KanbanBoard } from "./KanbanBoard";
 import { Sidebar, type LayoutView, type SmartView } from "./Sidebar";
 import { TaskDetailDrawer } from "./TaskDetailDrawer";
+import { TaskSkeleton } from "./TaskSkeleton";
 import { Toast, type ToastMessage } from "./Toast";
 
 type FilterStatus = "all" | TaskStatus;
@@ -150,6 +155,12 @@ export function TaskBoard({
         return saved === null ? true : saved === "true";
     });
     const [showShortcuts, setShowShortcuts] = useState(false);
+    const [commandOpen, setCommandOpen] = useState(false);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+        return localStorage.getItem("goldiedo_sidebar_collapsed") === "true";
+    });
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [celebrating, setCelebrating] = useState(false);
     const [justCompletedId, setJustCompletedId] = useState<number | null>(null);
     const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
     const [editingTitle, setEditingTitle] = useState("");
@@ -174,9 +185,23 @@ export function TaskBoard({
         }, 3600);
     }
 
-    // Keyboard shortcuts (Linear-style): N = new task, / = search, 1-4 = views, ? = help
+    function triggerCelebration(message?: string) {
+        setCelebrating(true);
+        window.setTimeout(() => setCelebrating(false), 2100);
+        if (message) {
+            showToast(message);
+        }
+    }
+
+    // Keyboard shortcuts (Linear-style): Ctrl+K = command palette, N = new task, / = search, 1-4 = views, ? = help
     useEffect(() => {
         function handleKeyDown(e: KeyboardEvent) {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                setCommandOpen((prev) => !prev);
+                return;
+            }
+
             const target = e.target as HTMLElement | null;
             const isTyping =
                 target?.tagName === "INPUT" ||
@@ -284,7 +309,24 @@ export function TaskBoard({
                 playBubblePop();
                 setJustCompletedId(taskId);
                 setTimeout(() => setJustCompletedId(null), 600);
-                if (!skipToast && previousStatus && previousStatus !== "done") {
+
+                // Check if this finished the last remaining Today task
+                const completedTask = tasks.find((t) => t.id === taskId);
+                const remainingTodayAfter = tasks.filter(
+                    (t) =>
+                        t.id !== taskId &&
+                        t.status !== "done" &&
+                        isDueToday(t.due_date)
+                ).length;
+
+                if (
+                    completedTask &&
+                    previousStatus !== "done" &&
+                    isDueToday(completedTask.due_date) &&
+                    remainingTodayAfter === 0
+                ) {
+                    triggerCelebration("All Today tasks completed! Goldie is proud!");
+                } else if (!skipToast && previousStatus && previousStatus !== "done") {
                     showToast("Task completed!", () => {
                         handleStatusChange(taskId, previousStatus, true);
                     });
@@ -428,20 +470,58 @@ export function TaskBoard({
                 activeView={activeView}
                 layoutView={layoutView}
                 counts={smartViewCounts}
+                collapsed={sidebarCollapsed}
+                mobileOpen={mobileMenuOpen}
+                onToggleCollapse={() => {
+                    const next = !sidebarCollapsed;
+                    setSidebarCollapsed(next);
+                    localStorage.setItem("goldiedo_sidebar_collapsed", String(next));
+                }}
+                onCloseMobile={() => setMobileMenuOpen(false)}
                 onSelectView={(view) => {
                     setActiveView(view);
                     setFilter("all");
                 }}
                 onSelectLayout={(layout) => setLayoutView(layout)}
+                onFocusComplete={(mode) => {
+                    triggerCelebration(
+                        mode === "focus"
+                            ? "Focus session complete! Time for a short break."
+                            : "Break over! Ready to swim back in?"
+                    );
+                }}
                 onLogout={onLogout}
             />
 
             <main className="relative flex-1 overflow-y-auto">
                 {pondOn && <AmbientGoldfishBg />}
 
-                {/* Top-right floating utility bar (Pond / Sound / Theme / Shortcuts) */}
-                <div className="sticky top-0 z-20 flex justify-end px-8 pt-4 pointer-events-none">
+                {/* Top floating bar (Mobile menu left + Utility bar right) */}
+                <div className="sticky top-0 z-20 flex items-center justify-between lg:justify-end px-4 sm:px-8 pt-4 pointer-events-none">
+                    <button
+                        type="button"
+                        onClick={() => setMobileMenuOpen(true)}
+                        aria-label="Open navigation"
+                        className="lg:hidden pointer-events-auto p-2.5 rounded-xl bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-zinc-200/80 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 shadow-sm cursor-pointer"
+                    >
+                        <Menu className="w-4.5 h-4.5" />
+                    </button>
+
                     <div className="pointer-events-auto inline-flex items-center gap-1 p-1.5 rounded-xl bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border border-zinc-200/80 dark:border-zinc-800 shadow-sm">
+                        <button
+                            type="button"
+                            onClick={() => setCommandOpen(true)}
+                            title="Quick command (Ctrl + K)"
+                            aria-label="Open command palette"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition cursor-pointer"
+                        >
+                            <Command className="w-3.5 h-3.5 text-amber-500" />
+                            <span className="hidden sm:inline">Quick</span>
+                            <kbd className="hidden sm:inline text-[10px] font-mono px-1 py-0.2 rounded bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-400">
+                                Ctrl K
+                            </kbd>
+                        </button>
+                        <span className="w-px h-4 bg-zinc-200 dark:bg-zinc-800 mx-0.5" />
                         <button
                             type="button"
                             onClick={() => {
@@ -702,9 +782,7 @@ export function TaskBoard({
             </form>
 
             {loading ? (
-                <div className="py-16 flex justify-center">
-                    <Loader2 className="w-5 h-5 animate-spin text-zinc-400" />
-                </div>
+                <TaskSkeleton />
             ) : layoutView === "kanban" ? (
                 <KanbanBoard
                     tasks={filteredTasks}
@@ -723,15 +801,20 @@ export function TaskBoard({
                     onSelectTask={(task) => setSelectedTaskId(task.id)}
                 />
             ) : filteredTasks.length === 0 ? (
-                <div className="bg-white/88 dark:bg-zinc-900/85 backdrop-blur-[2px] border border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl py-12 flex flex-col items-center text-center">
-                    <GoldieMascot mood="happy" size="md" />
-                    <p className="text-sm font-medium text-zinc-700 dark:text-zinc-200 mt-2">
-                        No tasks here
-                    </p>
-                    <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">
-                        Press <kbd className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 font-mono text-[10px]">N</kbd> or add a task above to keep Goldie busy.
-                    </p>
-                </div>
+                <EmptyState
+                    activeView={activeView}
+                    hasSearchOrFilter={
+                        searchQuery.trim().length > 0 || filter !== "all"
+                    }
+                    onCreateTask={() => {
+                        setShowOptions(true);
+                        titleInputRef.current?.focus();
+                    }}
+                    onClearFilters={() => {
+                        setSearchQuery("");
+                        setFilter("all");
+                    }}
+                />
             ) : (
                 <div className="space-y-2.5">
                     {filteredTasks.map((task) => {
@@ -979,6 +1062,7 @@ export function TaskBoard({
                                 </div>
                                 <div className="space-y-2 text-xs">
                                     {[
+                                        { key: "Ctrl K", desc: "Quick command palette" },
                                         { key: "N", desc: "New task" },
                                         { key: "/", desc: "Search tasks" },
                                         { key: "1", desc: "List view" },
@@ -1005,6 +1089,40 @@ export function TaskBoard({
                     {toast && (
                         <Toast toast={toast} onDismiss={() => setToast(null)} />
                     )}
+
+                    <CommandPalette
+                        open={commandOpen}
+                        tasks={tasks}
+                        isDark={isDark}
+                        pondEnabled={pondOn}
+                        soundOn={soundOn}
+                        onClose={() => setCommandOpen(false)}
+                        onSelectTask={(task) => setSelectedTaskId(task.id)}
+                        onSelectView={(view) => {
+                            setActiveView(view);
+                            setFilter("all");
+                        }}
+                        onSelectLayout={(layout) => setLayoutView(layout)}
+                        onNewTask={() => {
+                            setShowOptions(true);
+                            window.setTimeout(() => titleInputRef.current?.focus(), 20);
+                        }}
+                        onToggleTheme={onToggleTheme}
+                        onTogglePond={() => {
+                            const next = !pondOn;
+                            setPondOn(next);
+                            localStorage.setItem("goldiedo_pond_enabled", String(next));
+                            showToast(next ? "Aquarium background on" : "Zen focus mode on");
+                        }}
+                        onToggleSound={() => {
+                            const next = !soundOn;
+                            setSoundOn(next);
+                            setSoundEnabled(next);
+                            if (next) playBubblePop();
+                        }}
+                    />
+
+                    <CelebrationBubbles active={celebrating} />
                 </div>
             </main>
         </div>

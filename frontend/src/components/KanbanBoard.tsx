@@ -77,10 +77,10 @@ export function KanbanBoard({
                             e.preventDefault();
                             handleDrop(col.id);
                         }}
-                        className={`rounded-xl border p-3 min-h-[420px] backdrop-blur-[2px] transition ${
+                        className={`rounded-2xl border p-3.5 min-h-[440px] backdrop-blur-md transition ${
                             isOver
-                                ? "bg-amber-50/60 dark:bg-amber-950/30 border-amber-300 dark:border-amber-500/60 ring-2 ring-amber-400/20"
-                                : "bg-zinc-100/75 dark:bg-zinc-900/75 border-zinc-200/80 dark:border-zinc-800"
+                                ? "bg-amber-50/75 dark:bg-amber-950/35 border-amber-300 dark:border-amber-500/60 ring-2 ring-amber-400/25"
+                                : "bg-white/70 dark:bg-zinc-900/65 border-zinc-200/80 dark:border-zinc-800/80 shadow-xs"
                         }`}
                     >
                         {/* Column header */}

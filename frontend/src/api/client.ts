@@ -27,15 +27,39 @@ export async function apiRequest<T>(
         headers["Authorization"] = `Bearer ${token}`;
     }
 
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-        ...options,
-        headers,
-    });
+    let response: Response;
+    try {
+        response = await fetch(`${API_BASE_URL}${endpoint}`, {
+            ...options,
+            headers,
+        });
+    } catch {
+        throw new Error(
+            "Cannot reach the server. Please check your connection or try again in a moment."
+        );
+    }
 
-    const data = await response.json();
+    const rawText = await response.text();
+    let data: Record<string, unknown> = {};
+    if (rawText) {
+        try {
+            data = JSON.parse(rawText) as Record<string, unknown>;
+        } catch {
+            // Handle HTML/text responses (e.g., 502 while cloud server is waking up)
+            if (!response.ok) {
+                throw new Error(
+                    "Server is waking up or temporarily unavailable. Please try again in a few seconds."
+                );
+            }
+        }
+    }
 
     if (!response.ok) {
-        throw new Error(data.error || "Something went wrong");
+        const message =
+            typeof data.error === "string"
+                ? data.error
+                : `Request failed (${response.status})`;
+        throw new Error(message);
     }
 
     return data as T;

@@ -43,7 +43,7 @@ export function AuthForm({ onAuthSuccess }: AuthFormProps) {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center px-4 bg-zinc-50">
+        <div className="min-h-screen flex items-center justify-center px-4 workspace-bg">
             <div className="w-full max-w-sm">
                 <div className="flex items-center gap-2.5 mb-8 justify-center">
                     <div className="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center">

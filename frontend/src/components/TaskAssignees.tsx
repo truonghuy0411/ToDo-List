@@ -86,10 +86,10 @@ export function TaskAssignees({ taskId, isCreator }: TaskAssigneesProps) {
     }
 
     return (
-        <div className="pt-5 border-t border-zinc-100 space-y-3">
+        <div className="pt-5 border-t border-zinc-100 dark:border-zinc-800 space-y-3">
             <div className="flex items-center gap-2">
                 <Users className="w-3.5 h-3.5 text-zinc-400" />
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                     Assignees ({assignees.length})
                 </h3>
             </div>
@@ -114,9 +114,9 @@ export function TaskAssignees({ taskId, isCreator }: TaskAssigneesProps) {
                         <div
                             key={assignee.id}
                             title={assignee.email}
-                            className="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-full bg-zinc-100 border border-zinc-200/70 text-xs text-zinc-700"
+                            className="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200/70 dark:border-zinc-700 text-xs text-zinc-700 dark:text-zinc-200"
                         >
-                            <span className="w-5 h-5 rounded-full bg-zinc-800 text-white text-[10px] font-medium flex items-center justify-center uppercase">
+                            <span className="w-5 h-5 rounded-full bg-zinc-800 dark:bg-amber-500 text-white text-[10px] font-medium flex items-center justify-center uppercase">
                                 {assignee.username.charAt(0)}
                             </span>
                             <span className="font-medium">{assignee.username}</span>
@@ -142,12 +142,12 @@ export function TaskAssignees({ taskId, isCreator }: TaskAssigneesProps) {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="Assign by user email..."
-                        className="flex-1 px-3 py-2 text-xs bg-white border border-zinc-200 rounded-lg text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition"
+                        className="flex-1 px-3 py-2 text-xs bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition"
                     />
                     <button
                         type="submit"
                         disabled={submitting || !email.trim()}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 text-white text-xs font-medium rounded-lg transition cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 bg-zinc-900 dark:bg-zinc-800 hover:bg-zinc-800 dark:hover:bg-zinc-700 disabled:opacity-40 text-white text-xs font-medium rounded-lg transition cursor-pointer shrink-0"
                     >
                         {submitting ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />

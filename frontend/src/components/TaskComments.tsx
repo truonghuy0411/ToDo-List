@@ -89,10 +89,10 @@ export function TaskComments({ taskId, currentUserId }: TaskCommentsProps) {
     }
 
     return (
-        <div className="pt-5 border-t border-zinc-100 space-y-4">
+        <div className="pt-5 border-t border-zinc-100 dark:border-zinc-800 space-y-4">
             <div className="flex items-center gap-2">
                 <MessageSquare className="w-3.5 h-3.5 text-zinc-400" />
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                     Comments ({comments.length})
                 </h3>
             </div>
@@ -118,12 +118,12 @@ export function TaskComments({ taskId, currentUserId }: TaskCommentsProps) {
                             key={comment.id}
                             className="group flex items-start gap-2.5 text-sm"
                         >
-                            <div className="w-6 h-6 rounded-full bg-zinc-200 text-zinc-700 text-[11px] font-medium flex items-center justify-center shrink-0 uppercase mt-0.5">
+                            <div className="w-6 h-6 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-[11px] font-medium flex items-center justify-center shrink-0 uppercase mt-0.5">
                                 {comment.username.charAt(0)}
                             </div>
-                            <div className="flex-1 min-w-0 bg-zinc-50 border border-zinc-200/60 rounded-lg px-3 py-2">
+                            <div className="flex-1 min-w-0 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/60 dark:border-zinc-800 rounded-lg px-3 py-2">
                                 <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-medium text-zinc-900">
+                                    <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
                                         {comment.username}
                                     </span>
                                     <div className="flex items-center gap-1.5">
@@ -142,7 +142,7 @@ export function TaskComments({ taskId, currentUserId }: TaskCommentsProps) {
                                         )}
                                     </div>
                                 </div>
-                                <p className="text-xs text-zinc-700 mt-1 whitespace-pre-wrap break-words">
+                                <p className="text-xs text-zinc-700 dark:text-zinc-300 mt-1 whitespace-pre-wrap break-words">
                                     {comment.content}
                                 </p>
                             </div>
@@ -157,13 +157,13 @@ export function TaskComments({ taskId, currentUserId }: TaskCommentsProps) {
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     placeholder="Write a comment..."
-                    className="flex-1 px-3 py-2 text-xs bg-white border border-zinc-200 rounded-lg text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition"
+                    className="flex-1 px-3 py-2 text-xs bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition"
                 />
                 <button
                     type="submit"
                     disabled={submitting || !content.trim()}
                     aria-label="Post comment"
-                    className="p-2 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-40 text-white rounded-lg transition cursor-pointer shrink-0"
+                    className="p-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white rounded-lg transition cursor-pointer shrink-0"
                 >
                     {submitting ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />

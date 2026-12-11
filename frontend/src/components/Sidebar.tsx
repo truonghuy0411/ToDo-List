@@ -12,8 +12,11 @@ import {
     Sun,
 } from "lucide-react";
 import type { User } from "../types";
+import { FocusTimer } from "./FocusTimer";
+import { GoldieMascot, type GoldieMood } from "./GoldieMascot";
 
 export type SmartView = "all" | "today" | "upcoming" | "overdue" | "completed";
+export type LayoutView = "list" | "kanban" | "calendar" | "gantt";
 
 export interface SmartViewCounts {
     all: number;
@@ -26,16 +29,20 @@ export interface SmartViewCounts {
 interface SidebarProps {
     user: User;
     activeView: SmartView;
+    layoutView: LayoutView;
     counts: SmartViewCounts;
     onSelectView: (view: SmartView) => void;
+    onSelectLayout: (layout: LayoutView) => void;
     onLogout: () => void;
 }
 
 export function Sidebar({
     user,
     activeView,
+    layoutView,
     counts,
     onSelectView,
+    onSelectLayout,
     onLogout,
 }: SidebarProps) {
     const navItems: {
@@ -58,31 +65,34 @@ export function Sidebar({
         { id: "completed", label: "Completed", icon: CheckCircle2, count: counts.completed },
     ];
 
+    const goldieMood: GoldieMood =
+        counts.overdue > 0 ? "angry" : counts.today > 0 ? "focused" : "happy";
+
     const goldieMessage =
         counts.overdue > 0
-            ? `You have ${counts.overdue} overdue ${counts.overdue === 1 ? "task" : "tasks"}. Let's catch up!`
+            ? `Grr! ${counts.overdue} overdue ${counts.overdue === 1 ? "task" : "tasks"} waiting!`
             : counts.today > 0
-              ? `${counts.today} ${counts.today === 1 ? "task" : "tasks"} due today. Stay focused!`
+              ? `${counts.today} ${counts.today === 1 ? "task" : "tasks"} due today. Stay sharp!`
               : counts.all === 0
                 ? "Fresh bowl! Add your first task."
-                : "All caught up! Goldie can swim in peace.";
+                : "All caught up! Goldie is swimming happy.";
 
     return (
-        <aside className="w-60 shrink-0 bg-white border-r border-zinc-200/80 flex flex-col h-screen select-none">
-            {/* Brand header */}
-            <div className="h-14 px-4 flex items-center gap-2.5 border-b border-zinc-100">
-                <div className="w-7 h-7 rounded-md bg-amber-500 text-white flex items-center justify-center">
+        <aside className="relative z-20 w-60 shrink-0 bg-white/95 dark:bg-zinc-950/95 border-r border-zinc-200/80 dark:border-zinc-800/80 flex flex-col h-screen select-none backdrop-blur-sm">
+            {/* Clean brand header */}
+            <div className="h-14 px-4 flex items-center gap-2.5 border-b border-zinc-100 dark:border-zinc-800/80">
+                <div className="w-7 h-7 rounded-md bg-amber-500 text-white flex items-center justify-center shadow-xs">
                     <Fish className="w-4 h-4" />
                 </div>
-                <span className="font-semibold text-sm tracking-tight text-zinc-900">
+                <span className="font-semibold text-sm tracking-tight text-zinc-900 dark:text-zinc-100">
                     GoldieDo
                 </span>
             </div>
 
             {/* Navigation */}
-            <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+            <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
                 <div>
-                    <p className="px-2.5 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                    <p className="px-2.5 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                         Workspace
                     </p>
                     <nav className="space-y-0.5">
@@ -94,10 +104,10 @@ export function Sidebar({
                                     key={item.id}
                                     type="button"
                                     onClick={() => onSelectView(item.id)}
-                                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-sm transition cursor-pointer ${
+                                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm transition cursor-pointer ${
                                         isActive
-                                            ? "bg-zinc-100 text-zinc-900 font-medium"
-                                            : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                                            ? "bg-zinc-100 dark:bg-zinc-800/90 text-zinc-900 dark:text-zinc-100 font-medium"
+                                            : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900 hover:text-zinc-900 dark:hover:text-zinc-100"
                                     }`}
                                 >
                                     <span className="flex items-center gap-2.5">
@@ -107,7 +117,7 @@ export function Sidebar({
                                                     ? "text-rose-500"
                                                     : isActive
                                                       ? "text-amber-500"
-                                                      : "text-zinc-400"
+                                                      : "text-zinc-400 dark:text-zinc-500"
                                             }`}
                                         />
                                         {item.label}
@@ -115,8 +125,8 @@ export function Sidebar({
                                     <span
                                         className={`text-xs px-1.5 py-0.5 rounded-md ${
                                             item.danger
-                                                ? "bg-rose-50 text-rose-600 font-medium"
-                                                : "text-zinc-400"
+                                                ? "bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 font-medium"
+                                                : "text-zinc-400 dark:text-zinc-500"
                                         }`}
                                     >
                                         {item.count}
@@ -127,69 +137,103 @@ export function Sidebar({
                     </nav>
                 </div>
 
-                {/* Layout switcher preview (Phase 3 ready) */}
+                {/* Layout switcher */}
                 <div>
-                    <p className="px-2.5 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                    <p className="px-2.5 mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                         Views
                     </p>
                     <div className="space-y-0.5">
-                        <div className="flex items-center justify-between px-2.5 py-2 rounded-lg text-sm bg-zinc-100 text-zinc-900 font-medium">
-                            <span className="flex items-center gap-2.5">
-                                <ListTodo className="w-4 h-4 text-amber-500" />
-                                List
-                            </span>
-                        </div>
-                        {[
-                            { label: "Kanban", icon: Kanban },
-                            { label: "Calendar", icon: Calendar },
-                            { label: "Gantt", icon: GanttChartSquare },
-                        ].map((view) => {
+                        {(
+                            [
+                                { id: "list", label: "List", icon: ListTodo, shortcut: "1" },
+                                { id: "kanban", label: "Kanban", icon: Kanban, shortcut: "2" },
+                                { id: "calendar", label: "Calendar", icon: Calendar, shortcut: "3" },
+                                { id: "gantt", label: "Gantt", icon: GanttChartSquare, shortcut: "4" },
+                            ] as const
+                        ).map((view) => {
                             const Icon = view.icon;
+                            const isActive = layoutView === view.id;
+
                             return (
-                                <div
-                                    key={view.label}
-                                    className="flex items-center justify-between px-2.5 py-2 rounded-lg text-sm text-zinc-400 cursor-not-allowed"
+                                <button
+                                    key={view.id}
+                                    type="button"
+                                    onClick={() => onSelectLayout(view.id)}
+                                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm transition cursor-pointer ${
+                                        isActive
+                                            ? "bg-zinc-100 dark:bg-zinc-800/90 text-zinc-900 dark:text-zinc-100 font-medium"
+                                            : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900 hover:text-zinc-900 dark:hover:text-zinc-100"
+                                    }`}
                                 >
                                     <span className="flex items-center gap-2.5">
-                                        <Icon className="w-4 h-4 text-zinc-300" />
+                                        <Icon
+                                            className={`w-4 h-4 ${
+                                                isActive
+                                                    ? "text-amber-500"
+                                                    : "text-zinc-400 dark:text-zinc-500"
+                                            }`}
+                                        />
                                         {view.label}
                                     </span>
-                                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-400">
-                                        Soon
-                                    </span>
-                                </div>
+                                    <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 border border-zinc-200/70 dark:border-zinc-700/70">
+                                        {view.shortcut}
+                                    </kbd>
+                                </button>
                             );
                         })}
                     </div>
                 </div>
+
+                {/* Mini Pomodoro Focus Timer */}
+                <FocusTimer />
             </div>
 
-            {/* Goldie assistant card (ready for goldfish GIF/animation later) */}
+            {/* Animated Goldie assistant card */}
             <div className="px-3 pb-3">
-                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/60">
-                    <div className="flex items-center gap-2 mb-1">
-                        <Fish className="w-3.5 h-3.5 text-amber-600" />
-                        <span className="text-xs font-semibold text-amber-900">
-                            Goldie
-                        </span>
+                <div
+                    className={`p-2.5 rounded-xl border transition-colors ${
+                        goldieMood === "angry"
+                            ? "bg-rose-50/85 dark:bg-rose-950/40 border-rose-200/80 dark:border-rose-800/60"
+                            : "bg-amber-50/70 dark:bg-amber-950/30 border-amber-200/60 dark:border-amber-800/50"
+                    }`}
+                >
+                    <div className="flex items-center gap-2">
+                        <GoldieMascot mood={goldieMood} size="sm" />
+                        <div className="min-w-0">
+                            <p
+                                className={`text-xs font-semibold ${
+                                    goldieMood === "angry"
+                                        ? "text-rose-800 dark:text-rose-300"
+                                        : "text-amber-900 dark:text-amber-300"
+                                }`}
+                            >
+                                {goldieMood === "angry" ? "Angry Goldie" : "Goldie"}
+                            </p>
+                            <p
+                                className={`text-[11px] leading-snug mt-0.5 ${
+                                    goldieMood === "angry"
+                                        ? "text-rose-700/90 dark:text-rose-300/80"
+                                        : "text-amber-800/80 dark:text-amber-200/75"
+                                }`}
+                            >
+                                {goldieMessage}
+                            </p>
+                        </div>
                     </div>
-                    <p className="text-xs text-amber-800/80 leading-relaxed">
-                        {goldieMessage}
-                    </p>
                 </div>
             </div>
 
             {/* User footer */}
-            <div className="px-3 py-3 border-t border-zinc-100 flex items-center justify-between gap-2">
+            <div className="px-3 py-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-full bg-zinc-900 text-white text-xs font-medium flex items-center justify-center shrink-0 uppercase">
+                    <div className="w-7 h-7 rounded-full bg-zinc-900 dark:bg-amber-500 text-white text-xs font-medium flex items-center justify-center shrink-0 uppercase">
                         {user.username.charAt(0)}
                     </div>
                     <div className="min-w-0">
-                        <p className="text-xs font-medium text-zinc-900 truncate">
+                        <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
                             {user.username}
                         </p>
-                        <p className="text-[11px] text-zinc-400 truncate">
+                        <p className="text-[11px] text-zinc-400 dark:text-zinc-500 truncate">
                             {user.email}
                         </p>
                     </div>
@@ -199,7 +243,7 @@ export function Sidebar({
                     onClick={onLogout}
                     title="Sign out"
                     aria-label="Sign out"
-                    className="p-1.5 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition cursor-pointer shrink-0"
+                    className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md transition cursor-pointer shrink-0"
                 >
                     <LogOut className="w-4 h-4" />
                 </button>

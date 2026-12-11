@@ -3,11 +3,46 @@ import { Loader2 } from "lucide-react";
 import { apiRequest, clearToken, getToken } from "./api/client";
 import { AuthForm } from "./components/AuthForm";
 import { TaskBoard } from "./components/TaskBoard";
+import { ThemeTransitionOverlay } from "./components/ThemeTransitionOverlay";
 import type { User } from "./types";
 
 export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    return localStorage.getItem("goldiedo_theme") === "dark";
+  });
+  const [transitionTarget, setTransitionTarget] = useState<
+    "dark" | "light" | null
+  >(null);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", isDark);
+    localStorage.setItem("goldiedo_theme", isDark ? "dark" : "light");
+  }, [isDark]);
+
+  function handleToggleTheme() {
+    if (transitionTarget) return;
+    const nextDark = !isDark;
+
+    // Respect reduced motion preference
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (prefersReducedMotion) {
+      setIsDark(nextDark);
+      return;
+    }
+
+    setTransitionTarget(nextDark ? "dark" : "light");
+    // Flip theme right at peak overlay opacity for a flicker-free morph
+    window.setTimeout(() => {
+      setIsDark(nextDark);
+    }, 420);
+    window.setTimeout(() => {
+      setTransitionTarget(null);
+    }, 980);
+  }
 
   useEffect(() => {
     async function checkSession() {
@@ -47,7 +82,19 @@ export function App() {
     return <AuthForm onAuthSuccess={(loggedInUser) => setUser(loggedInUser)} />;
   }
 
-  return <TaskBoard user={user} onLogout={handleLogout} />;
+  return (
+    <>
+      <TaskBoard
+        user={user}
+        isDark={isDark}
+        onToggleTheme={handleToggleTheme}
+        onLogout={handleLogout}
+      />
+      {transitionTarget && (
+        <ThemeTransitionOverlay targetMode={transitionTarget} />
+      )}
+    </>
+  );
 }
 
 export default App;

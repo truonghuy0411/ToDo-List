@@ -106,16 +106,16 @@ export function TaskDetailDrawer({
                 className="fixed inset-0 bg-zinc-900/20 backdrop-blur-[1px]"
             />
 
-            <div className="relative z-10 w-full max-w-lg bg-white border-l border-zinc-200 h-full flex flex-col shadow-xl">
-                <div className="px-6 py-3.5 border-b border-zinc-100 flex items-center justify-between gap-3">
-                    <div className="inline-flex items-center p-0.5 bg-zinc-100 rounded-lg">
+            <div className="relative z-10 w-full max-w-lg bg-white dark:bg-zinc-950 border-l border-zinc-200 dark:border-zinc-800 h-full flex flex-col shadow-xl">
+                <div className="px-6 py-3.5 border-b border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-3">
+                    <div className="inline-flex items-center p-0.5 bg-zinc-100 dark:bg-zinc-900 rounded-lg">
                         <button
                             type="button"
                             onClick={() => setActiveTab("details")}
                             className={`px-3 py-1 text-xs font-medium rounded-md transition cursor-pointer ${
                                 activeTab === "details"
-                                    ? "bg-white text-zinc-900 shadow-xs"
-                                    : "text-zinc-500 hover:text-zinc-900"
+                                    ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs"
+                                    : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
                             }`}
                         >
                             Details
@@ -125,8 +125,8 @@ export function TaskDetailDrawer({
                             onClick={() => setActiveTab("document")}
                             className={`px-3 py-1 text-xs font-medium rounded-md transition cursor-pointer ${
                                 activeTab === "document"
-                                    ? "bg-white text-zinc-900 shadow-xs"
-                                    : "text-zinc-500 hover:text-zinc-900"
+                                    ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs"
+                                    : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
                             }`}
                         >
                             Document
@@ -136,7 +136,7 @@ export function TaskDetailDrawer({
                         type="button"
                         onClick={onClose}
                         aria-label="Close details"
-                        className="p-1.5 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-md transition cursor-pointer"
+                        className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-md transition cursor-pointer"
                     >
                         <X className="w-4 h-4" />
                     </button>
@@ -155,19 +155,19 @@ export function TaskDetailDrawer({
                     )}
 
                     <div>
-                        <label className="block text-xs font-medium text-zinc-500 mb-1.5">
+                        <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                             Title
                         </label>
                         <input
                             type="text"
                             value={title}
                             onChange={(e) => setTitle(e.target.value)}
-                            className="w-full px-3 py-2 text-sm font-medium text-zinc-900 bg-white border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition"
+                            className="w-full px-3 py-2 text-sm font-medium text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition"
                         />
                     </div>
 
                     <div>
-                        <label className="block text-xs font-medium text-zinc-500 mb-1.5">
+                        <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                             Description
                         </label>
                         <textarea
@@ -175,19 +175,19 @@ export function TaskDetailDrawer({
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
                             placeholder="Add more context or notes..."
-                            className="w-full px-3 py-2 text-sm text-zinc-700 bg-white border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition resize-none"
+                            className="w-full px-3 py-2 text-sm text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition resize-none"
                         />
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-xs font-medium text-zinc-500 mb-1.5">
+                            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                                 Status
                             </label>
                             <select
                                 value={status}
                                 onChange={(e) => setStatus(e.target.value as TaskStatus)}
-                                className="w-full px-3 py-2 text-sm text-zinc-700 bg-white border border-zinc-200 rounded-lg focus:outline-none focus:border-amber-500 cursor-pointer"
+                                className="w-full px-3 py-2 text-sm text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg focus:outline-none focus:border-amber-500 cursor-pointer"
                             >
                                 <option value="todo">To do</option>
                                 <option value="in_progress">In progress</option>
@@ -196,13 +196,13 @@ export function TaskDetailDrawer({
                         </div>
 
                         <div>
-                            <label className="block text-xs font-medium text-zinc-500 mb-1.5">
+                            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
                                 Priority
                             </label>
                             <select
                                 value={priority}
                                 onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                                className="w-full px-3 py-2 text-sm text-zinc-700 bg-white border border-zinc-200 rounded-lg focus:outline-none focus:border-amber-500 cursor-pointer"
+                                className="w-full px-3 py-2 text-sm text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg focus:outline-none focus:border-amber-500 cursor-pointer"
                             >
                                 <option value="low">Low</option>
                                 <option value="medium">Medium</option>
@@ -214,14 +214,14 @@ export function TaskDetailDrawer({
                     <div className="space-y-3">
                         <div>
                             <div className="flex items-center justify-between mb-1.5">
-                                <label className="text-xs font-medium text-zinc-500">
+                                <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                                     Start date & time
                                 </label>
                                 {startDate && (
                                     <button
                                         type="button"
                                         onClick={() => setStartDate("")}
-                                        className="text-[11px] text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                                        className="text-[11px] text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
                                     >
                                         Clear
                                     </button>
@@ -231,32 +231,32 @@ export function TaskDetailDrawer({
                                 type="datetime-local"
                                 value={startDate}
                                 onChange={(e) => setStartDate(e.target.value)}
-                                className="w-full px-3 py-2 text-sm text-zinc-700 bg-white border border-zinc-200 rounded-lg focus:outline-none focus:border-amber-500 cursor-pointer"
+                                className="w-full px-3 py-2 text-sm text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg focus:outline-none focus:border-amber-500 cursor-pointer"
                             />
                         </div>
 
                         <div>
                             <div className="flex items-center justify-between mb-1.5">
-                                <label className="text-xs font-medium text-zinc-500">
+                                <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                                     Due date & time
                                 </label>
                                 {dueDate ? (
                                     <button
                                         type="button"
                                         onClick={() => setDueDate("")}
-                                        className="text-[11px] text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                                        className="text-[11px] text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
                                     >
                                         No deadline
                                     </button>
                                 ) : (
-                                    <span className="text-[11px] text-zinc-400">No deadline</span>
+                                    <span className="text-[11px] text-zinc-400 dark:text-zinc-500">No deadline</span>
                                 )}
                             </div>
                             <input
                                 type="datetime-local"
                                 value={dueDate}
                                 onChange={(e) => setDueDate(e.target.value)}
-                                className="w-full px-3 py-2 text-sm text-zinc-700 bg-white border border-zinc-200 rounded-lg focus:outline-none focus:border-amber-500 cursor-pointer"
+                                className="w-full px-3 py-2 text-sm text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg focus:outline-none focus:border-amber-500 cursor-pointer"
                             />
                             <div className="flex flex-wrap items-center gap-1.5 mt-2">
                                 {DUE_PRESETS.map((preset) => (
@@ -264,7 +264,7 @@ export function TaskDetailDrawer({
                                         key={preset.label}
                                         type="button"
                                         onClick={() => setDueDate(getPresetDueDate(preset.hours))}
-                                        className="px-2 py-0.5 text-[11px] font-medium text-zinc-600 bg-zinc-100 hover:bg-amber-50 hover:text-amber-700 border border-transparent hover:border-amber-200 rounded-md transition cursor-pointer"
+                                        className="px-2 py-0.5 text-[11px] font-medium text-zinc-600 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 hover:bg-amber-50 dark:hover:bg-amber-500/20 hover:text-amber-700 dark:hover:text-amber-300 border border-transparent hover:border-amber-200 dark:hover:border-amber-500/40 rounded-md transition cursor-pointer"
                                     >
                                         {preset.label}
                                     </button>
@@ -273,19 +273,25 @@ export function TaskDetailDrawer({
                         </div>
                     </div>
 
-                    <div className="pt-4 border-t border-zinc-100 text-xs text-zinc-400 space-y-1">
-                        <p>Created: {new Date(task.created_at).toLocaleString()}</p>
+                    <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800 text-xs font-medium text-zinc-600 dark:text-zinc-300 space-y-1.5">
+                        <p>
+                            <span className="text-zinc-400 dark:text-zinc-500">Created:</span>{" "}
+                            {new Date(task.created_at).toLocaleString()}
+                        </p>
                         {task.finished_at && (
-                            <p>Completed: {new Date(task.finished_at).toLocaleString()}</p>
+                            <p>
+                                <span className="text-emerald-600 dark:text-emerald-400">Completed:</span>{" "}
+                                {new Date(task.finished_at).toLocaleString()}
+                            </p>
                         )}
                     </div>
 
-                    <div className="pt-4 border-t border-zinc-100 flex items-center justify-between">
+                    <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
                         {task.creator_id === currentUserId ? (
                             <button
                                 type="button"
                                 onClick={() => setConfirmDeleteOpen(true)}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/15 rounded-lg transition cursor-pointer"
                             >
                                 <Trash2 className="w-3.5 h-3.5" />
                                 Delete
@@ -300,14 +306,14 @@ export function TaskDetailDrawer({
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="px-3.5 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-100 rounded-lg transition cursor-pointer"
+                                className="px-3.5 py-2 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition cursor-pointer"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
                                 disabled={saving}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white text-xs font-medium rounded-lg transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-xs font-medium rounded-lg transition cursor-pointer"
                             >
                                 {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                                 Save changes

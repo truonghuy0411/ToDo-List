@@ -65,3 +65,28 @@ export function isDueUpcoming(
     if (!dueDate || status === "done") return false;
     return new Date(dueDate).getTime() >= Date.now();
 }
+
+// Human-friendly relative countdown (e.g. "in 2h 15m", "in 3d", "1h overdue")
+export function formatRelativeDue(
+    dueDate: string | null,
+    status: TaskStatus
+): string | null {
+    if (!dueDate || status === "done") return null;
+    const diffMs = new Date(dueDate).getTime() - Date.now();
+    const absMinutes = Math.round(Math.abs(diffMs) / 60000);
+
+    let span: string;
+    if (absMinutes < 60) {
+        span = `${Math.max(1, absMinutes)}m`;
+    } else if (absMinutes < 24 * 60) {
+        const hrs = Math.floor(absMinutes / 60);
+        const mins = absMinutes % 60;
+        span = mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
+    } else {
+        const days = Math.floor(absMinutes / (24 * 60));
+        const hrs = Math.floor((absMinutes % (24 * 60)) / 60);
+        span = hrs > 0 && days < 7 ? `${days}d ${hrs}h` : `${days}d`;
+    }
+
+    return diffMs < 0 ? `${span} overdue` : `in ${span}`;
+}

@@ -4,8 +4,8 @@ services:
     container_name: todo_postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: truonghuy
-      POSTGRES_PASSWORD: truonghuy0411
+      POSTGRES_USER: goldiedo
+      POSTGRES_PASSWORD: goldiedo_local_dev
       POSTGRES_DB: todolistapp
     ports:
       - "5432:5432"

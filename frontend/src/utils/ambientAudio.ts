@@ -12,9 +12,19 @@ export type SoundscapeId =
     | "stream";
 
 interface ActiveTrack {
-    gain: GainNode;
+    setVolume: (vol: number) => void;
     stop: () => void;
 }
+
+const SAMPLE_URLS: Partial<Record<SoundscapeId, string>> = {
+    rain: "/sounds/rain.mp3",
+    forest: "/sounds/forest.mp3",
+    ocean: "/sounds/ocean.mp3",
+    thunderstorm: "/sounds/thunderstorm.mp3",
+    campfire: "/sounds/campfire.mp3",
+    wind: "/sounds/wind.mp3",
+    stream: "/sounds/stream.mp3",
+};
 
 class AmbientAudioEngine {
     private ctx: AudioContext | null = null;
@@ -104,6 +114,61 @@ class AmbientAudioEngine {
             return;
         }
 
+        const sampleUrl = SAMPLE_URLS[id];
+        if (sampleUrl && typeof Audio !== "undefined") {
+            const audio = new Audio(sampleUrl);
+            audio.loop = true;
+            audio.preload = "auto";
+            audio.volume = 0;
+
+            const targetVol = Math.max(0.01, Math.min(1, volume));
+            let currentTarget = targetVol;
+            let fadeTimer: number | null = null;
+
+            const fadeTo = (destVol: number, onDone?: () => void) => {
+                if (fadeTimer !== null) window.clearInterval(fadeTimer);
+                const steps = 12;
+                const startVol = audio.volume;
+                let step = 0;
+                fadeTimer = window.setInterval(() => {
+                    step += 1;
+                    const ratio = Math.min(1, step / steps);
+                    audio.volume = Math.max(
+                        0,
+                        Math.min(1, startVol + (destVol - startVol) * ratio)
+                    );
+                    if (step >= steps) {
+                        if (fadeTimer !== null) window.clearInterval(fadeTimer);
+                        fadeTimer = null;
+                        onDone?.();
+                    }
+                }, 30);
+            };
+
+            audio.play().then(() => {
+                fadeTo(currentTarget);
+            }).catch(() => {
+                // Ignore autoplay interruption
+            });
+
+            this.tracks.set(id, {
+                setVolume: (vol: number) => {
+                    currentTarget = Math.max(0.01, Math.min(1, vol));
+                    if (fadeTimer === null) {
+                        audio.volume = currentTarget;
+                    }
+                },
+                stop: () => {
+                    fadeTo(0, () => {
+                        audio.pause();
+                        audio.currentTime = 0;
+                        audio.src = "";
+                    });
+                },
+            });
+            return;
+        }
+
         const ctx = this.ensureContext();
         if (!ctx || !this.masterGain) return;
 
@@ -112,38 +177,51 @@ class AmbientAudioEngine {
         trackGain.gain.linearRampToValueAtTime(Math.max(0.001, volume), ctx.currentTime + 0.6);
         trackGain.connect(this.masterGain);
 
-        const stop = this.buildTrack(id, ctx, trackGain);
-        this.tracks.set(id, { gain: trackGain, stop });
+        const stopNodes = this.buildTrack(id, ctx, trackGain);
+        this.tracks.set(id, {
+            setVolume: (vol: number) => {
+                if (!this.ctx) return;
+                trackGain.gain.setTargetAtTime(
+                    Math.max(0.0001, Math.min(1, vol)),
+                    this.ctx.currentTime,
+                    0.08
+                );
+            },
+            stop: () => {
+                if (!this.ctx) {
+                    stopNodes();
+                    return;
+                }
+                const now = this.ctx.currentTime;
+                trackGain.gain.cancelScheduledValues(now);
+                trackGain.gain.setValueAtTime(
+                    Math.max(0.0001, trackGain.gain.value),
+                    now
+                );
+                trackGain.gain.linearRampToValueAtTime(0.0001, now + 0.35);
+                window.setTimeout(() => {
+                    try {
+                        stopNodes();
+                        trackGain.disconnect();
+                    } catch {
+                        // Ignore already-stopped nodes
+                    }
+                }, 400);
+            },
+        });
     }
 
     public setVolume(id: SoundscapeId, volume: number): void {
         const track = this.tracks.get(id);
-        if (!track || !this.ctx) return;
-        track.gain.gain.setTargetAtTime(
-            Math.max(0.0001, Math.min(1, volume)),
-            this.ctx.currentTime,
-            0.08
-        );
+        if (!track) return;
+        track.setVolume(volume);
     }
 
     public stopTrack(id: SoundscapeId): void {
         const track = this.tracks.get(id);
-        if (!track || !this.ctx) return;
+        if (!track) return;
         this.tracks.delete(id);
-
-        const now = this.ctx.currentTime;
-        track.gain.gain.cancelScheduledValues(now);
-        track.gain.gain.setValueAtTime(Math.max(0.0001, track.gain.gain.value), now);
-        track.gain.gain.linearRampToValueAtTime(0.0001, now + 0.35);
-
-        window.setTimeout(() => {
-            try {
-                track.stop();
-                track.gain.disconnect();
-            } catch {
-                // Ignore already-stopped nodes
-            }
-        }, 400);
+        track.stop();
     }
 
     public stopAll(): void {

@@ -43,7 +43,7 @@ interface SidebarProps {
     onCloseMobile: () => void;
     onSelectView: (view: SmartView) => void;
     onSelectLayout: (layout: LayoutView) => void;
-    onFocusComplete: (mode: "focus" | "break") => void;
+    onLaunchFocus: (mode: "focus" | "break") => void;
     onLogout: () => void;
 }
 
@@ -58,7 +58,7 @@ export function Sidebar({
     onCloseMobile,
     onSelectView,
     onSelectLayout,
-    onFocusComplete,
+    onLaunchFocus,
     onLogout,
 }: SidebarProps) {
     const { lang, t } = useI18n();
@@ -312,7 +312,14 @@ export function Sidebar({
                 </div>
 
                 {/* Mini Pomodoro Focus Timer (expanded only) */}
-                {!isCompact && <FocusTimer onSessionComplete={onFocusComplete} />}
+                {!isCompact && (
+                    <FocusTimer
+                        onLaunchFocus={(mode) => {
+                            onCloseMobile();
+                            onLaunchFocus(mode);
+                        }}
+                    />
+                )}
             </div>
 
             {/* Interactive Goldie assistant card */}

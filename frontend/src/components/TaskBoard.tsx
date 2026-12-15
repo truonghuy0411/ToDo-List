@@ -41,6 +41,7 @@ import { CelebrationBubbles } from "./CelebrationBubbles";
 import { CommandPalette } from "./CommandPalette";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { EmptyState } from "./EmptyState";
+import { FocusOverlay, type FocusPhase } from "./FocusOverlay";
 import { GanttView } from "./GanttView";
 import { KanbanBoard } from "./KanbanBoard";
 import { Sidebar, type LayoutView, type SmartView } from "./Sidebar";
@@ -149,6 +150,7 @@ export function TaskBoard({
     });
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [celebrating, setCelebrating] = useState(false);
+    const [focusPhase, setFocusPhase] = useState<FocusPhase | null>(null);
     const [justCompletedId, setJustCompletedId] = useState<number | null>(null);
     const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
     const [editingTitle, setEditingTitle] = useState("");
@@ -471,11 +473,7 @@ export function TaskBoard({
                     setFilter("all");
                 }}
                 onSelectLayout={(layout) => setLayoutView(layout)}
-                onFocusComplete={(mode) => {
-                    triggerCelebration(
-                        mode === "focus" ? t.toastFocusDone : t.toastBreakDone
-                    );
-                }}
+                onLaunchFocus={(mode) => setFocusPhase(mode)}
                 onLogout={onLogout}
             />
 
@@ -1135,6 +1133,20 @@ export function TaskBoard({
                     />
 
                     <CelebrationBubbles active={celebrating} />
+
+                    {focusPhase && (
+                        <FocusOverlay
+                            initialPhase={focusPhase}
+                            onSessionComplete={(completedPhase) => {
+                                triggerCelebration(
+                                    completedPhase === "focus"
+                                        ? t.toastFocusDone
+                                        : t.toastBreakDone
+                                );
+                            }}
+                            onClose={() => setFocusPhase(null)}
+                        />
+                    )}
                 </div>
             </main>
         </div>

@@ -1,4 +1,7 @@
 export type SoundscapeId =
+    | "lofi_beats"
+    | "acoustic_arpeggio"
+    | "piano_flow"
     | "ambient_music"
     | "rain"
     | "forest"
@@ -373,6 +376,276 @@ class AmbientAudioEngine {
                 }
             }, 2400);
             cleanups.push(() => window.clearInterval(chirpInterval));
+        } else if (id === "lofi_beats") {
+            // Warm 74 BPM Lo-Fi Study Beats: soft kick, brushed snare, gentle hats, Rhodes chords + bass
+            const stepMs = 202; // 16th-ish eighth pulse (~74 BPM)
+            let step = 0;
+
+            const masterLp = ctx.createBiquadFilter();
+            masterLp.type = "lowpass";
+            masterLp.frequency.value = 2400;
+            masterLp.connect(dest);
+
+            const chords = [
+                { bass: 87.31, notes: [174.61, 220.0, 261.63, 329.63] },  // Fmaj7
+                { bass: 82.41, notes: [164.81, 196.0, 246.94, 293.66] },  // Em7
+                { bass: 73.42, notes: [146.83, 174.61, 220.0, 261.63] },  // Dm7
+                { bass: 65.41, notes: [130.81, 164.81, 196.0, 246.94] },  // Cmaj7
+            ];
+
+            const playKick = (time: number) => {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(115, time);
+                osc.frequency.exponentialRampToValueAtTime(42, time + 0.14);
+                g.gain.setValueAtTime(0.32, time);
+                g.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+                osc.connect(g);
+                g.connect(masterLp);
+                osc.start(time);
+                osc.stop(time + 0.25);
+            };
+
+            const playSnare = (time: number) => {
+                const len = Math.floor(ctx.sampleRate * 0.12);
+                const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+                const ch = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) {
+                    ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+                }
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                const bp = ctx.createBiquadFilter();
+                bp.type = "bandpass";
+                bp.frequency.value = 1600;
+                bp.Q.value = 0.9;
+                const g = ctx.createGain();
+                g.gain.value = 0.16;
+                src.connect(bp);
+                bp.connect(g);
+                g.connect(masterLp);
+                src.start(time);
+            };
+
+            const playHat = (time: number, accent: boolean) => {
+                const len = Math.floor(ctx.sampleRate * 0.035);
+                const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+                const ch = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) {
+                    ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.22));
+                }
+                const src = ctx.createBufferSource();
+                src.buffer = buf;
+                const hp = ctx.createBiquadFilter();
+                hp.type = "highpass";
+                hp.frequency.value = 5200;
+                const g = ctx.createGain();
+                g.gain.value = accent ? 0.065 : 0.035;
+                src.connect(hp);
+                hp.connect(g);
+                g.connect(masterLp);
+                src.start(time);
+            };
+
+            const playChord = (time: number, chordIdx: number) => {
+                const chord = chords[chordIdx % chords.length];
+                // Warm bass
+                const bOsc = ctx.createOscillator();
+                const bGain = ctx.createGain();
+                bOsc.type = "triangle";
+                bOsc.frequency.setValueAtTime(chord.bass, time);
+                bGain.gain.setValueAtTime(0.001, time);
+                bGain.gain.linearRampToValueAtTime(0.14, time + 0.06);
+                bGain.gain.exponentialRampToValueAtTime(0.001, time + 2.8);
+                bOsc.connect(bGain);
+                bGain.connect(masterLp);
+                bOsc.start(time);
+                bOsc.stop(time + 2.9);
+
+                // Soft Rhodes chord
+                chord.notes.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(freq, time + i * 0.025);
+                    g.gain.setValueAtTime(0.001, time + i * 0.025);
+                    g.gain.linearRampToValueAtTime(0.065, time + i * 0.025 + 0.08);
+                    g.gain.exponentialRampToValueAtTime(0.001, time + 2.9);
+                    osc.connect(g);
+                    g.connect(masterLp);
+                    osc.start(time + i * 0.025);
+                    osc.stop(time + 3.0);
+                });
+            };
+
+            const tick = () => {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime + 0.02;
+                const pos = step % 16;
+
+                if (pos === 0) playChord(now, Math.floor(step / 16));
+                if (pos === 0 || pos === 6 || pos === 10) playKick(now);
+                if (pos === 4 || pos === 12) playSnare(now);
+                if (pos % 2 === 0) playHat(now, pos % 4 === 2);
+
+                step += 1;
+            };
+
+            tick();
+            const interval = window.setInterval(tick, stepMs);
+            cleanups.push(() => {
+                window.clearInterval(interval);
+                masterLp.disconnect();
+            });
+        } else if (id === "acoustic_arpeggio") {
+            // Gentle fingerpicked acoustic arpeggio (~84 BPM steady eighth-note flow)
+            const stepMs = 355;
+            let step = 0;
+
+            const lp = ctx.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.value = 1900;
+            const delay = ctx.createDelay(1.0);
+            delay.delayTime.value = 0.355;
+            const fb = ctx.createGain();
+            fb.gain.value = 0.24;
+            const wet = ctx.createGain();
+            wet.gain.value = 0.26;
+
+            lp.connect(dest);
+            lp.connect(delay);
+            delay.connect(fb);
+            fb.connect(delay);
+            delay.connect(wet);
+            wet.connect(dest);
+
+            // 4-bar gentle C - Am - F - G fingerpicking pattern
+            const bars = [
+                [130.81, 196.0, 261.63, 329.63, 392.0, 329.63, 261.63, 196.0],
+                [110.0, 164.81, 220.0, 261.63, 329.63, 261.63, 220.0, 164.81],
+                [174.61, 220.0, 261.63, 329.63, 349.23, 329.63, 261.63, 220.0],
+                [196.0, 246.94, 293.66, 392.0, 440.0, 392.0, 293.66, 246.94],
+            ];
+
+            const pluck = () => {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime + 0.015;
+                const bar = bars[Math.floor(step / 8) % bars.length];
+                const freq = bar[step % 8];
+
+                const osc1 = ctx.createOscillator();
+                const osc2 = ctx.createOscillator();
+                const g = ctx.createGain();
+
+                osc1.type = "triangle";
+                osc2.type = "sine";
+                osc1.frequency.setValueAtTime(freq, now);
+                osc2.frequency.setValueAtTime(freq * 2, now);
+
+                const g2 = ctx.createGain();
+                g2.gain.value = 0.22;
+
+                g.gain.setValueAtTime(0.001, now);
+                g.gain.linearRampToValueAtTime(step % 8 === 0 ? 0.14 : 0.1, now + 0.018);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+
+                osc1.connect(g);
+                osc2.connect(g2);
+                g2.connect(g);
+                g.connect(lp);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + 1.1);
+                osc2.stop(now + 1.1);
+
+                step += 1;
+            };
+
+            pluck();
+            const interval = window.setInterval(pluck, stepMs);
+            cleanups.push(() => {
+                window.clearInterval(interval);
+                lp.disconnect();
+                delay.disconnect();
+                wet.disconnect();
+            });
+        } else if (id === "piano_flow") {
+            // Soft felt-piano melody with gentle rhythmic accompaniment (~68 BPM)
+            const beatMs = 440;
+            let beat = 0;
+
+            const lp = ctx.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.value = 1450;
+            const delay = ctx.createDelay(1.0);
+            delay.delayTime.value = 0.44;
+            const fb = ctx.createGain();
+            fb.gain.value = 0.3;
+            const wet = ctx.createGain();
+            wet.gain.value = 0.32;
+
+            lp.connect(dest);
+            lp.connect(delay);
+            delay.connect(fb);
+            fb.connect(delay);
+            delay.connect(wet);
+            wet.connect(dest);
+
+            const chords = [
+                [261.63, 329.63, 392.0], // C
+                [220.0, 261.63, 329.63], // Am
+                [174.61, 220.0, 261.63], // F
+                [196.0, 246.94, 293.66], // G
+            ];
+            const melody = [
+                523.25, 0, 587.33, 659.25, 587.33, 0, 523.25, 392.0,
+                440.0, 0, 523.25, 659.25, 587.33, 0, 493.88, 0,
+            ];
+
+            const playNote = (freq: number, time: number, vol: number, dur: number) => {
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(freq, time);
+                g.gain.setValueAtTime(0.001, time);
+                g.gain.linearRampToValueAtTime(vol, time + 0.03);
+                g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+                osc.connect(g);
+                g.connect(lp);
+                osc.start(time);
+                osc.stop(time + dur + 0.05);
+            };
+
+            const tick = () => {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime + 0.02;
+                const chordIdx = Math.floor(beat / 4) % chords.length;
+                if (beat % 4 === 0) {
+                    chords[chordIdx].forEach((f, idx) =>
+                        playNote(f, now + idx * 0.04, 0.065, 1.8)
+                    );
+                } else if (beat % 4 === 2) {
+                    playNote(chords[chordIdx][1], now, 0.045, 0.9);
+                }
+
+                const note = melody[beat % melody.length];
+                if (note > 0) {
+                    playNote(note, now, 0.085, 1.35);
+                }
+
+                beat += 1;
+            };
+
+            tick();
+            const interval = window.setInterval(tick, beatMs);
+            cleanups.push(() => {
+                window.clearInterval(interval);
+                lp.disconnect();
+                delay.disconnect();
+                wet.disconnect();
+            });
         } else if (id === "ambient_music") {
             // Serene generative Grand-Valley-inspired warm Rhodes / Pad progression
             const chords = [

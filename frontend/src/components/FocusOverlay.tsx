@@ -5,8 +5,11 @@ import {
     Coffee,
     Droplets,
     Flame,
+    Guitar,
+    Headphones,
     Music,
     Pause,
+    Piano,
     Play,
     RotateCcw,
     SkipForward,
@@ -36,8 +39,12 @@ interface FocusOverlayProps {
 
 interface SoundscapeConfig {
     id: SoundscapeId;
+    group: "music" | "nature";
     icon: typeof CloudRain;
     nameKey:
+        | "soundLofiName"
+        | "soundAcousticName"
+        | "soundPianoName"
         | "soundMusicName"
         | "soundRainName"
         | "soundForestName"
@@ -47,6 +54,9 @@ interface SoundscapeConfig {
         | "soundWindName"
         | "soundStreamName";
     descKey:
+        | "soundLofiDesc"
+        | "soundAcousticDesc"
+        | "soundPianoDesc"
         | "soundMusicDesc"
         | "soundRainDesc"
         | "soundForestDesc"
@@ -58,14 +68,17 @@ interface SoundscapeConfig {
 }
 
 const SOUNDSCAPES: SoundscapeConfig[] = [
-    { id: "ambient_music", icon: Music, nameKey: "soundMusicName", descKey: "soundMusicDesc" },
-    { id: "rain", icon: CloudRain, nameKey: "soundRainName", descKey: "soundRainDesc" },
-    { id: "forest", icon: Trees, nameKey: "soundForestName", descKey: "soundForestDesc" },
-    { id: "ocean", icon: Waves, nameKey: "soundOceanName", descKey: "soundOceanDesc" },
-    { id: "thunderstorm", icon: CloudLightning, nameKey: "soundThunderName", descKey: "soundThunderDesc" },
-    { id: "campfire", icon: Flame, nameKey: "soundCampfireName", descKey: "soundCampfireDesc" },
-    { id: "wind", icon: Wind, nameKey: "soundWindName", descKey: "soundWindDesc" },
-    { id: "stream", icon: Droplets, nameKey: "soundStreamName", descKey: "soundStreamDesc" },
+    { id: "lofi_beats", group: "music", icon: Headphones, nameKey: "soundLofiName", descKey: "soundLofiDesc" },
+    { id: "acoustic_arpeggio", group: "music", icon: Guitar, nameKey: "soundAcousticName", descKey: "soundAcousticDesc" },
+    { id: "piano_flow", group: "music", icon: Piano, nameKey: "soundPianoName", descKey: "soundPianoDesc" },
+    { id: "ambient_music", group: "music", icon: Music, nameKey: "soundMusicName", descKey: "soundMusicDesc" },
+    { id: "rain", group: "nature", icon: CloudRain, nameKey: "soundRainName", descKey: "soundRainDesc" },
+    { id: "forest", group: "nature", icon: Trees, nameKey: "soundForestName", descKey: "soundForestDesc" },
+    { id: "ocean", group: "nature", icon: Waves, nameKey: "soundOceanName", descKey: "soundOceanDesc" },
+    { id: "thunderstorm", group: "nature", icon: CloudLightning, nameKey: "soundThunderName", descKey: "soundThunderDesc" },
+    { id: "campfire", group: "nature", icon: Flame, nameKey: "soundCampfireName", descKey: "soundCampfireDesc" },
+    { id: "wind", group: "nature", icon: Wind, nameKey: "soundWindName", descKey: "soundWindDesc" },
+    { id: "stream", group: "nature", icon: Droplets, nameKey: "soundStreamName", descKey: "soundStreamDesc" },
 ];
 
 function formatClock(totalSeconds: number): string {
@@ -88,6 +101,9 @@ export function FocusOverlay({
     const [goal, setGoal] = useState("");
     const [showSoundPanel, setShowSoundPanel] = useState(true);
     const [enabledSounds, setEnabledSounds] = useState<Record<SoundscapeId, boolean>>({
+        lofi_beats: false,
+        acoustic_arpeggio: false,
+        piano_flow: false,
         ambient_music: false,
         rain: false,
         forest: false,
@@ -98,6 +114,9 @@ export function FocusOverlay({
         stream: false,
     });
     const [volumes, setVolumes] = useState<Record<SoundscapeId, number>>({
+        lofi_beats: 0.6,
+        acoustic_arpeggio: 0.55,
+        piano_flow: 0.55,
         ambient_music: 0.55,
         rain: 0.5,
         forest: 0.5,
@@ -170,6 +189,9 @@ export function FocusOverlay({
     function muteAllSounds() {
         ambientAudio.stopAll();
         setEnabledSounds({
+            lofi_beats: false,
+            acoustic_arpeggio: false,
+            piano_flow: false,
             ambient_music: false,
             rain: false,
             forest: false,
@@ -414,96 +436,106 @@ export function FocusOverlay({
                     </div>
 
                     <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-                        {SOUNDSCAPES.map((sound) => {
+                        {SOUNDSCAPES.map((sound, idx) => {
                             const Icon = sound.icon;
                             const isOn = enabledSounds[sound.id];
                             const vol = volumes[sound.id];
+                            const prevGroup = idx > 0 ? SOUNDSCAPES[idx - 1].group : null;
+                            const showHeader = sound.group !== prevGroup;
 
                             return (
-                                <div
-                                    key={sound.id}
-                                    className={`rounded-2xl border p-3.5 transition-all ${
-                                        isOn
-                                            ? isBreak
-                                                ? "bg-emerald-500/15 border-emerald-400/35"
-                                                : "bg-amber-500/15 border-amber-400/35"
-                                            : "bg-white/[0.06] border-white/10 hover:bg-white/[0.09]"
-                                    }`}
-                                >
-                                    <div className="flex items-center justify-between gap-3">
-                                        <button
-                                            type="button"
-                                            onClick={() => toggleSound(sound.id)}
-                                            className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
-                                        >
-                                            <div
-                                                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition ${
+                                <div key={sound.id} className="space-y-2">
+                                    {showHeader && (
+                                        <p className="px-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                                            {sound.group === "music"
+                                                ? t.soundGroupMusic
+                                                : t.soundGroupNature}
+                                        </p>
+                                    )}
+                                    <div
+                                        className={`rounded-2xl border p-3.5 transition-all ${
+                                            isOn
+                                                ? isBreak
+                                                    ? "bg-emerald-500/15 border-emerald-400/35"
+                                                    : "bg-amber-500/15 border-amber-400/35"
+                                                : "bg-white/[0.06] border-white/10 hover:bg-white/[0.09]"
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between gap-3">
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleSound(sound.id)}
+                                                className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
+                                            >
+                                                <div
+                                                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition ${
+                                                        isOn
+                                                            ? isBreak
+                                                                ? "bg-emerald-500/25 text-emerald-300"
+                                                                : "bg-amber-500/25 text-amber-300"
+                                                            : "bg-white/10 text-zinc-300"
+                                                    }`}
+                                                >
+                                                    <Icon className="w-4.5 h-4.5" />
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <p className="text-sm font-medium text-white truncate">
+                                                        {t[sound.nameKey]}
+                                                    </p>
+                                                    <p className="text-[11px] text-zinc-400 truncate">
+                                                        {t[sound.descKey]}
+                                                    </p>
+                                                </div>
+                                            </button>
+
+                                            {/* Pill switch */}
+                                            <button
+                                                type="button"
+                                                role="switch"
+                                                aria-checked={isOn}
+                                                aria-label={t[sound.nameKey]}
+                                                onClick={() => toggleSound(sound.id)}
+                                                className={`relative w-10 h-5.5 rounded-full transition-colors shrink-0 cursor-pointer ${
                                                     isOn
                                                         ? isBreak
-                                                            ? "bg-emerald-500/25 text-emerald-300"
-                                                            : "bg-amber-500/25 text-amber-300"
-                                                        : "bg-white/10 text-zinc-300"
+                                                            ? "bg-emerald-500"
+                                                            : "bg-amber-500"
+                                                        : "bg-white/20"
                                                 }`}
                                             >
-                                                <Icon className="w-4.5 h-4.5" />
-                                            </div>
-                                            <div className="min-w-0">
-                                                <p className="text-sm font-medium text-white truncate">
-                                                    {t[sound.nameKey]}
-                                                </p>
-                                                <p className="text-[11px] text-zinc-400 truncate">
-                                                    {t[sound.descKey]}
-                                                </p>
-                                            </div>
-                                        </button>
-
-                                        {/* Pill switch */}
-                                        <button
-                                            type="button"
-                                            role="switch"
-                                            aria-checked={isOn}
-                                            aria-label={t[sound.nameKey]}
-                                            onClick={() => toggleSound(sound.id)}
-                                            className={`relative w-10 h-5.5 rounded-full transition-colors shrink-0 cursor-pointer ${
-                                                isOn
-                                                    ? isBreak
-                                                        ? "bg-emerald-500"
-                                                        : "bg-amber-500"
-                                                    : "bg-white/20"
-                                            }`}
-                                        >
-                                            <span
-                                                className={`absolute top-0.5 left-0.5 w-4.5 h-4.5 rounded-full bg-white shadow-sm transition-transform ${
-                                                    isOn ? "translate-x-4.5" : "translate-x-0"
-                                                }`}
-                                            />
-                                        </button>
-                                    </div>
-
-                                    {/* Per-track volume slider when active */}
-                                    {isOn && (
-                                        <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center gap-2.5">
-                                            <Volume2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                                            <input
-                                                type="range"
-                                                min={0.05}
-                                                max={1}
-                                                step={0.05}
-                                                value={vol}
-                                                aria-label={`${t[sound.nameKey]} volume`}
-                                                onChange={(e) =>
-                                                    handleVolumeChange(
-                                                        sound.id,
-                                                        Number(e.target.value)
-                                                    )
-                                                }
-                                                className="w-full h-1.5 accent-amber-400 cursor-pointer"
-                                            />
-                                            <span className="text-[10px] font-mono text-zinc-400 w-7 text-right">
-                                                {Math.round(vol * 100)}%
-                                            </span>
+                                                <span
+                                                    className={`absolute top-0.5 left-0.5 w-4.5 h-4.5 rounded-full bg-white shadow-sm transition-transform ${
+                                                        isOn ? "translate-x-4.5" : "translate-x-0"
+                                                    }`}
+                                                />
+                                            </button>
                                         </div>
-                                    )}
+
+                                        {/* Per-track volume slider when active */}
+                                        {isOn && (
+                                            <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center gap-2.5">
+                                                <Volume2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                                                <input
+                                                    type="range"
+                                                    min={0.05}
+                                                    max={1}
+                                                    step={0.05}
+                                                    value={vol}
+                                                    aria-label={`${t[sound.nameKey]} volume`}
+                                                    onChange={(e) =>
+                                                        handleVolumeChange(
+                                                            sound.id,
+                                                            Number(e.target.value)
+                                                        )
+                                                    }
+                                                    className="w-full h-1.5 accent-amber-400 cursor-pointer"
+                                                />
+                                                <span className="text-[10px] font-mono text-zinc-400 w-7 text-right">
+                                                    {Math.round(vol * 100)}%
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             );
                         })}

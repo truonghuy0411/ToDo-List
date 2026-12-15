@@ -59,6 +59,11 @@ app.use("/api/tasks/:id/assignees", assigneeRouter);
 app.use("/api/tasks/:id/document", documentRouter);
 app.use("/api/tasks/:id/attachments", attachmentRouter);
 
+// Lightweight ping endpoint (no DB query) to wake/keep Render alive without waking Neon
+app.get("/api/ping", (_req: Request, res: Response) => {
+    res.json({ status: "ok", timestamp: Date.now() });
+});
+
 app.get("/api/health", async (_req: Request, res: Response) => {
     try {
         const result = await pool.query("SELECT NOW()");

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, Loader2, Moon, Sun } from "lucide-react";
-import { apiRequest, setToken } from "../api/client";
+import { API_BASE_URL, apiRequest, setToken } from "../api/client";
 import { useI18n } from "../i18n";
 import type { User } from "../types";
 import { AmbientGoldfishBg } from "./AmbientGoldfishBg";
@@ -42,7 +42,23 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    const [wakingUp, setWakingUp] = useState(false);
     const googleBtnRef = useRef<HTMLDivElement | null>(null);
+
+    // Pre-warm the cloud backend as soon as the user lands on the auth screen
+    useEffect(() => {
+        fetch(`${API_BASE_URL}/ping`).catch(() => {});
+    }, []);
+
+    // Show a helpful notice if cold-start wake-up takes longer than 3.5s
+    useEffect(() => {
+        if (!loading) {
+            setWakingUp(false);
+            return;
+        }
+        const timer = window.setTimeout(() => setWakingUp(true), 3500);
+        return () => window.clearTimeout(timer);
+    }, [loading]);
 
     useEffect(() => {
         if (!GOOGLE_CLIENT_ID) return;
@@ -294,6 +310,12 @@ export function AuthForm({ isDark, onToggleTheme, onAuthSuccess }: AuthFormProps
                             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                             {mode === "login" ? t.signIn : t.createAccount}
                         </button>
+
+                        {wakingUp && (
+                            <p className="text-xs text-center text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/25 rounded-lg px-3 py-2">
+                                {t.wakingServer}
+                            </p>
+                        )}
                     </form>
 
                     {GOOGLE_CLIENT_ID && (

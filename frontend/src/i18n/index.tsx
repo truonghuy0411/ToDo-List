@@ -28,6 +28,7 @@ const DICTIONARY = {
         signUp: "Sign up",
         signOut: "Sign out",
         orContinueWith: "or",
+        wakingServer: "Waking up the server (first visit after idle takes ~30–50s)...",
 
         // Sidebar & Views
         workspace: "Workspace",
@@ -171,6 +172,7 @@ const DICTIONARY = {
         signUp: "Đăng ký",
         signOut: "Đăng xuất",
         orContinueWith: "hoặc",
+        wakingServer: "Đang đánh thức server (lần đầu mở sau khi nghỉ mất ~30–50s)...",
 
         // Sidebar & Views
         workspace: "Không gian",

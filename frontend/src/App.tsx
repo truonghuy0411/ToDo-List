@@ -10,6 +10,7 @@ import type { User } from "./types";
 export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [wakingUp, setWakingUp] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => {
     return localStorage.getItem("goldiedo_theme") === "dark";
   });
@@ -66,15 +67,32 @@ export function App() {
     checkSession();
   }, []);
 
+  useEffect(() => {
+    if (!checkingAuth) {
+      setWakingUp(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setWakingUp(true), 3500);
+    return () => window.clearTimeout(timer);
+  }, [checkingAuth]);
+
   function handleLogout() {
     clearToken();
     setUser(null);
   }
 
   if (checkingAuth) {
+    const isVi = localStorage.getItem("goldiedo_lang") === "vi";
     return (
-      <div className="min-h-screen flex items-center justify-center workspace-bg">
-        <Loader2 className="w-5 h-5 animate-spin text-amber-500" />
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 px-4 workspace-bg">
+        <Loader2 className="w-6 h-6 animate-spin text-amber-500" />
+        {wakingUp && (
+          <p className="text-xs text-center text-zinc-500 dark:text-zinc-400 max-w-xs">
+            {isVi
+              ? "Đang đánh thức server (lần đầu mở sau khi nghỉ mất ~30–50s)..."
+              : "Waking up the server (first visit after idle takes ~30–50s)..."}
+          </p>
+        )}
       </div>
     );
   }

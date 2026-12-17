@@ -6,6 +6,7 @@ import commentRouter from "./routes/comments";
 import assigneeRouter from "./routes/assignees";
 import documentRouter from "./routes/documents";
 import attachmentRouter from "./routes/attachments";
+import scheduleRouter from "./routes/schedule";
 import pool from "./database";
 import authRouter from "./routes/auth";
 import { createRateLimiter, securityHeaders } from "./middleware/security";
@@ -58,6 +59,7 @@ app.use("/api/tasks/:id/comments", commentRouter);
 app.use("/api/tasks/:id/assignees", assigneeRouter);
 app.use("/api/tasks/:id/document", documentRouter);
 app.use("/api/tasks/:id/attachments", attachmentRouter);
+app.use("/api/schedule", apiRateLimiter, scheduleRouter);
 
 // Lightweight ping endpoint (no DB query) to wake/keep Render alive without waking Neon
 app.get("/api/ping", (_req: Request, res: Response) => {

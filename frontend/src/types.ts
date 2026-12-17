@@ -54,3 +54,20 @@ export interface Attachment {
     size_bytes: number;
     created_at: string;
 }
+
+export type ScheduleColor = "amber" | "sky" | "emerald" | "rose" | "violet" | "indigo";
+
+export interface ScheduleEvent {
+    id: number;
+    user_id: number;
+    title: string;
+    location: string | null;
+    note: string | null;
+    color: ScheduleColor;
+    day_of_week: number; // 0 = Mon ... 6 = Sun
+    start_minutes: number;
+    end_minutes: number;
+    is_recurring: boolean;
+    event_date: string | null; // YYYY-MM-DD for one-off events
+    created_at: string;
+}

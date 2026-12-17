@@ -538,9 +538,9 @@ export function CalendarView({ tasks, onSelectTask }: CalendarViewProps) {
                 {/* WEEK TIMETABLE VIEW (Google Calendar style) */}
                 {mode === "week" ? (
                     <div className="overflow-x-auto">
-                        <div className="min-w-[820px]">
-                            {/* Day Column Headers */}
-                            <div className="grid grid-cols-[64px_repeat(7,1fr)] border-b border-zinc-200/70 dark:border-zinc-800 bg-zinc-50/75 dark:bg-zinc-950/60">
+                        <div className="min-w-[840px] max-h-[680px] overflow-y-auto">
+                            {/* Sticky Day Column Headers (inside same scroll container for pixel-perfect column alignment) */}
+                            <div className="sticky top-0 z-30 grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/95 dark:bg-zinc-950/95 backdrop-blur-md">
                                 <div className="py-3 text-center text-[10px] font-medium text-zinc-400 flex items-center justify-center">
                                     {loadingEvents ? (
                                         <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-500" />
@@ -554,9 +554,9 @@ export function CalendarView({ tasks, onSelectTask }: CalendarViewProps) {
                                     return (
                                         <div
                                             key={wd.key}
-                                            className={`px-2 py-2.5 border-l border-zinc-100 dark:border-zinc-800/80 flex flex-col items-center gap-1 ${
+                                            className={`min-w-0 px-1.5 py-2.5 border-l border-zinc-200/80 dark:border-zinc-800 flex flex-col items-center gap-1 ${
                                                 isToday
-                                                    ? "bg-amber-50/60 dark:bg-amber-500/10"
+                                                    ? "bg-amber-50/80 dark:bg-amber-500/10"
                                                     : ""
                                             }`}
                                         >
@@ -564,7 +564,7 @@ export function CalendarView({ tasks, onSelectTask }: CalendarViewProps) {
                                                 className={`text-[11px] font-semibold uppercase tracking-wider ${
                                                     isToday
                                                         ? "text-amber-600 dark:text-amber-400"
-                                                        : "text-zinc-400 dark:text-zinc-500"
+                                                        : "text-zinc-500 dark:text-zinc-400"
                                                 }`}
                                             >
                                                 {t.weekdaysShort[wd.dow]}
@@ -581,7 +581,7 @@ export function CalendarView({ tasks, onSelectTask }: CalendarViewProps) {
 
                                             {/* Tasks due on this day */}
                                             {dayTasks.length > 0 && (
-                                                <div className="w-full space-y-1 mt-1">
+                                                <div className="w-full min-w-0 space-y-1 mt-1">
                                                     {dayTasks.slice(0, 2).map((task) => {
                                                         const overdue = isTaskOverdue(
                                                             task.due_date,
@@ -593,7 +593,7 @@ export function CalendarView({ tasks, onSelectTask }: CalendarViewProps) {
                                                                 type="button"
                                                                 onClick={() => onSelectTask(task)}
                                                                 title={task.title}
-                                                                className={`w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium flex items-center gap-1 truncate transition cursor-pointer ${
+                                                                className={`w-full text-left px-1.5 py-0.5 rounded text-[10px] font-medium flex items-center gap-1 overflow-hidden transition cursor-pointer ${
                                                                     task.status === "done"
                                                                         ? "bg-zinc-200/70 dark:bg-zinc-800 text-zinc-400 line-through"
                                                                         : overdue
@@ -614,7 +614,7 @@ export function CalendarView({ tasks, onSelectTask }: CalendarViewProps) {
                                                     })}
                                                     {dayTasks.length > 2 && (
                                                         <p className="text-[10px] text-center text-zinc-400">
-                                                            +{dayTasks.length - 2} more
+                                                            +{dayTasks.length - 2}
                                                         </p>
                                                     )}
                                                 </div>
@@ -624,148 +624,150 @@ export function CalendarView({ tasks, onSelectTask }: CalendarViewProps) {
                                 })}
                             </div>
 
-                            {/* Scrollable Hourly Grid (06:00 -> 23:00) */}
-                            <div className="max-h-[640px] overflow-y-auto">
-                                <div
-                                    className="grid grid-cols-[64px_repeat(7,1fr)] relative"
-                                    style={{ height: TOTAL_HOURS * HOUR_HEIGHT }}
-                                >
-                                    {/* Left Time Axis */}
-                                    <div className="relative bg-zinc-50/40 dark:bg-zinc-950/30">
-                                        {hours.map((h, i) => (
-                                            <div
-                                                key={h}
-                                                style={{
-                                                    top: i * HOUR_HEIGHT,
-                                                    height: HOUR_HEIGHT,
-                                                }}
-                                                className="absolute inset-x-0 pr-2.5 flex justify-end"
-                                            >
-                                                <span className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 -translate-y-2">
-                                                    {String(h).padStart(2, "0")}:00
-                                                </span>
-                                            </div>
-                                        ))}
-                                    </div>
-
-                                    {/* 7 Day Columns */}
-                                    {weekDays.map((wd) => {
-                                        const isToday = wd.key === todayKey;
-                                        const dayEvents = getEventsForDay(wd.dow, wd.key);
-
-                                        return (
-                                            <div
-                                                key={wd.key}
-                                                className={`relative border-l border-zinc-100 dark:border-zinc-800/80 ${
-                                                    isToday
-                                                        ? "bg-amber-50/20 dark:bg-amber-500/[0.03]"
-                                                        : ""
+                            {/* Hourly Grid (06:00 -> 23:00) */}
+                            <div
+                                className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] relative"
+                                style={{ height: TOTAL_HOURS * HOUR_HEIGHT }}
+                            >
+                                {/* Left Time Axis */}
+                                <div className="relative bg-zinc-50/70 dark:bg-zinc-950/40">
+                                    {hours.map((h, i) => (
+                                        <div
+                                            key={h}
+                                            style={{
+                                                top: i * HOUR_HEIGHT,
+                                                height: HOUR_HEIGHT,
+                                            }}
+                                            className="absolute inset-x-0 pr-2.5 flex justify-end border-b border-zinc-200/70 dark:border-zinc-800/70"
+                                        >
+                                            <span
+                                                className={`text-[11px] font-mono text-zinc-500 dark:text-zinc-400 ${
+                                                    i === 0 ? "pt-1" : "-translate-y-2 bg-zinc-50/90 dark:bg-zinc-950/90 px-0.5 rounded"
                                                 }`}
                                             >
-                                                {/* Clickable hour slots */}
-                                                {hours.map((h, i) => (
+                                                {String(h).padStart(2, "0")}:00
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {/* 7 Day Columns */}
+                                {weekDays.map((wd) => {
+                                    const isToday = wd.key === todayKey;
+                                    const dayEvents = getEventsForDay(wd.dow, wd.key);
+
+                                    return (
+                                        <div
+                                            key={wd.key}
+                                            className={`relative min-w-0 border-l border-zinc-200/80 dark:border-zinc-800 ${
+                                                isToday
+                                                    ? "bg-amber-50/35 dark:bg-amber-500/[0.04]"
+                                                    : ""
+                                            }`}
+                                        >
+                                            {/* Clickable hour slots */}
+                                            {hours.map((h, i) => (
+                                                <button
+                                                    key={h}
+                                                    type="button"
+                                                    onClick={() =>
+                                                        openNewModal(wd.dow, h, wd.key)
+                                                    }
+                                                    style={{
+                                                        top: i * HOUR_HEIGHT,
+                                                        height: HOUR_HEIGHT,
+                                                    }}
+                                                    aria-label={`Add event ${t.weekdaysFull[wd.dow]} ${h}:00`}
+                                                    className="group absolute inset-x-0 border-b border-zinc-200/75 dark:border-zinc-800/80 hover:bg-amber-100/50 dark:hover:bg-amber-500/15 transition-colors cursor-pointer flex items-center justify-center"
+                                                >
+                                                    <span className="opacity-0 group-hover:opacity-100 inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 transition">
+                                                        <Plus className="w-3.5 h-3.5" />
+                                                    </span>
+                                                </button>
+                                            ))}
+
+                                            {/* Live red current-time indicator line */}
+                                            {isToday && showNowLine && (
+                                                <div
+                                                    style={{ top: nowLineTop }}
+                                                    className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
+                                                >
+                                                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500 -ml-1.5 shadow-xs" />
+                                                    <div className="flex-1 h-[2px] bg-rose-500/85" />
+                                                </div>
+                                            )}
+
+                                            {/* Timetable Event Blocks */}
+                                            {dayEvents.map((ev) => {
+                                                const clampedStart = Math.max(
+                                                    START_HOUR * 60,
+                                                    ev.start_minutes
+                                                );
+                                                const clampedEnd = Math.min(
+                                                    END_HOUR * 60,
+                                                    ev.end_minutes
+                                                );
+                                                if (clampedEnd <= clampedStart) return null;
+
+                                                const topPx =
+                                                    ((clampedStart - START_HOUR * 60) / 60) *
+                                                    HOUR_HEIGHT;
+                                                const heightPx = Math.max(
+                                                    28,
+                                                    ((clampedEnd - clampedStart) / 60) *
+                                                        HOUR_HEIGHT -
+                                                        3
+                                                );
+                                                const style =
+                                                    COLOR_STYLES[ev.color] ?? COLOR_STYLES.amber;
+                                                const isCompact = heightPx < 48;
+
+                                                return (
                                                     <button
-                                                        key={h}
+                                                        key={ev.id}
                                                         type="button"
-                                                        onClick={() =>
-                                                            openNewModal(wd.dow, h, wd.key)
-                                                        }
-                                                        style={{
-                                                            top: i * HOUR_HEIGHT,
-                                                            height: HOUR_HEIGHT,
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            openEditModal(ev);
                                                         }}
-                                                        aria-label={`Add event ${t.weekdaysFull[wd.dow]} ${h}:00`}
-                                                        className="group absolute inset-x-0 border-b border-zinc-100/90 dark:border-zinc-800/70 hover:bg-amber-50/60 dark:hover:bg-amber-500/10 transition-colors cursor-pointer"
+                                                        style={{
+                                                            top: topPx + 1,
+                                                            height: heightPx,
+                                                        }}
+                                                        className={`absolute left-1 right-1 z-10 rounded-xl border border-l-[3.5px] px-2 py-1.5 text-left shadow-xs hover:shadow-md transition overflow-hidden flex flex-col justify-start cursor-pointer ${style.block}`}
                                                     >
-                                                        <span className="opacity-0 group-hover:opacity-100 inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 transition">
-                                                            <Plus className="w-3 h-3" />
-                                                        </span>
-                                                    </button>
-                                                ))}
-
-                                                {/* Live red current-time indicator line */}
-                                                {isToday && showNowLine && (
-                                                    <div
-                                                        style={{ top: nowLineTop }}
-                                                        className="pointer-events-none absolute inset-x-0 z-20 flex items-center"
-                                                    >
-                                                        <span className="w-2.5 h-2.5 rounded-full bg-rose-500 -ml-1.5 shadow-xs" />
-                                                        <div className="flex-1 h-[2px] bg-rose-500/85" />
-                                                    </div>
-                                                )}
-
-                                                {/* Timetable Event Blocks */}
-                                                {dayEvents.map((ev) => {
-                                                    const clampedStart = Math.max(
-                                                        START_HOUR * 60,
-                                                        ev.start_minutes
-                                                    );
-                                                    const clampedEnd = Math.min(
-                                                        END_HOUR * 60,
-                                                        ev.end_minutes
-                                                    );
-                                                    if (clampedEnd <= clampedStart) return null;
-
-                                                    const topPx =
-                                                        ((clampedStart - START_HOUR * 60) / 60) *
-                                                        HOUR_HEIGHT;
-                                                    const heightPx = Math.max(
-                                                        28,
-                                                        ((clampedEnd - clampedStart) / 60) *
-                                                            HOUR_HEIGHT -
-                                                            3
-                                                    );
-                                                    const style =
-                                                        COLOR_STYLES[ev.color] ?? COLOR_STYLES.amber;
-                                                    const isCompact = heightPx < 48;
-
-                                                    return (
-                                                        <button
-                                                            key={ev.id}
-                                                            type="button"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                openEditModal(ev);
-                                                            }}
-                                                            style={{
-                                                                top: topPx + 1,
-                                                                height: heightPx,
-                                                            }}
-                                                            className={`absolute left-1 right-1 z-10 rounded-xl border border-l-[3.5px] px-2 py-1.5 text-left shadow-xs hover:shadow-md transition overflow-hidden flex flex-col justify-start cursor-pointer ${style.block}`}
-                                                        >
-                                                            <div className="flex items-start justify-between gap-1">
-                                                                <p className="text-xs font-semibold leading-tight truncate">
-                                                                    {ev.title}
-                                                                </p>
-                                                                {ev.is_recurring && (
-                                                                    <Repeat className="w-3 h-3 shrink-0 opacity-60 mt-0.5" />
-                                                                )}
-                                                            </div>
-                                                            {!isCompact && (
-                                                                <p
-                                                                    className={`text-[10px] font-mono mt-0.5 truncate ${style.timeText}`}
-                                                                >
-                                                                    {minutesToTimeStr(ev.start_minutes)}–
-                                                                    {minutesToTimeStr(ev.end_minutes)}
+                                                        <div className="flex items-start justify-between gap-1">
+                                                            <p className="text-xs font-semibold leading-tight truncate">
+                                                                {ev.title}
+                                                            </p>
+                                                            {ev.is_recurring && (
+                                                                <Repeat className="w-3 h-3 shrink-0 opacity-60 mt-0.5" />
+                                                            )}
+                                                        </div>
+                                                        {!isCompact && (
+                                                            <p
+                                                                className={`text-[10px] font-mono mt-0.5 truncate ${style.timeText}`}
+                                                            >
+                                                                {minutesToTimeStr(ev.start_minutes)}–
+                                                                {minutesToTimeStr(ev.end_minutes)}
+                                                            </p>
+                                                        )}
+                                                        {!isCompact &&
+                                                            ev.location &&
+                                                            heightPx >= 64 && (
+                                                                <p className="text-[10px] opacity-80 mt-0.5 inline-flex items-center gap-0.5 truncate">
+                                                                    <MapPin className="w-2.5 h-2.5 shrink-0" />
+                                                                    <span className="truncate">
+                                                                        {ev.location}
+                                                                    </span>
                                                                 </p>
                                                             )}
-                                                            {!isCompact &&
-                                                                ev.location &&
-                                                                heightPx >= 64 && (
-                                                                    <p className="text-[10px] opacity-80 mt-0.5 inline-flex items-center gap-0.5 truncate">
-                                                                        <MapPin className="w-2.5 h-2.5 shrink-0" />
-                                                                        <span className="truncate">
-                                                                            {ev.location}
-                                                                        </span>
-                                                                    </p>
-                                                                )}
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
                     </div>
